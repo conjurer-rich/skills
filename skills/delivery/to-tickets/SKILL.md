@@ -118,7 +118,7 @@ view: who does what, and what they then see. Not a layer-by-layer task list.
 
 ## Source
 
-<plan or spec path and slice heading, or the parent issue>
+<plan or spec path and slice heading, or #<n>: <the parent issue's title>>
 ```
 
 - `## Acceptance criteria` followed by a list, and `Blocked by #<n>` lines
@@ -126,6 +126,8 @@ view: who does what, and what they then see. Not a layer-by-layer task list.
   reads. Keep both headings even when an issue template adds others. With no
   blockers, write `None: can start immediately`.
 - A `human` ticket starts its body with `**Needs a human:** <why>`.
+- Name a parent issue in `## Source` by reference and title, as `Blocked by`
+  lines do, so a reader sees what it is without opening it.
 - Omit `## Not in this ticket` when there is nothing to exclude.
 - Copy acceptance criteria from the source. Where the source has none, write
   them, mark them as drafted by you in step 4, and get them approved there.
