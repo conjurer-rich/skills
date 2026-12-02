@@ -5,9 +5,9 @@ This skill is an attributed adaptation of Matt Pocock's `to-tickets`.
 ## Source
 
 - Repository: <https://github.com/mattpocock/skills>
-- Pinned revision: [`abeeaf95`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823)
+- Pinned revision: [`255351f0`](https://github.com/mattpocock/skills/tree/255351f0a1d3a3a1b6fcf87200c1110f5e8c5777)
 - File:
-  [`skills/engineering/to-tickets/SKILL.md`](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/to-tickets/SKILL.md)
+  [`skills/engineering/to-tickets/SKILL.md`](https://github.com/mattpocock/skills/blob/255351f0a1d3a3a1b6fcf87200c1110f5e8c5777/skills/engineering/to-tickets/SKILL.md)
 - Licence: MIT, Copyright (c) 2026 Matt Pocock. The full notice is in
   [`../LICENSE`](../LICENSE).
 
@@ -46,3 +46,11 @@ This skill is an attributed adaptation of Matt Pocock's `to-tickets`.
 - Model-invocable, with publishing gated on the user's approval of the list.
   Upstream is user-invoked only.
 - Tickets link back into the source plan.
+
+## Changed (2026-12-02, at `255351f0`)
+
+- Upstream's Parent section now names the parent issue's title before its
+  reference, and is left out when there is no parent. craft has no Parent
+  section: `## Source` names the parent issue, now as `#<n>: <its title>`,
+  matching craft's `Blocked by #<n>: <its title>` lines. Ideas only, no text
+  copied.

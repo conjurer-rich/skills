@@ -21,7 +21,7 @@ contexts:
         examples:
           - A customer paying by card receives a confirmed order and a receipt.
       - name: Receipt
-        definition: The confirmed proof of payment for an order.
+        definition: The confirmed proof of payment for an Order.
       - name: abandonCheckout
         definition: >
           Customer leaves the checkout flow before payment, releasing any
@@ -46,6 +46,7 @@ Conventions:
 - **Aliases name their owner and replacement**: when a term is rejected or replaced, record enough metadata for feedback to name the owning bounded context and canonical term. In Contextive, the old word can be an `aliases` entry on the canonical term, with the repository's deprecation convention layered on top.
 - **Forms are explicit where they matter**: record canonical case, plural, identifier spelling, or public wire name when a mechanical guard cannot derive it safely.
 - **Aliases are context-scoped**: a word rejected in one bounded context may remain valid in another; never flatten every context into one global banned-word list.
+- **Definitions use other terms by their canonical names**: when a definition mentions another term in the glossary, write it exactly as that term is recorded and say how the two relate. For example, a Receipt is "the confirmed proof of payment for an **Order**", not "for a purchase". The relationships then read straight off the glossary, and a rename finds every definition that depends on the term. Use whatever emphasis the schema allows, or none.
 - **Examples matter**: one domain sentence per term where possible — they feed test titles and hover docs.
 - **The glossary is the naming authority**: code, speech, plans, research, and comments can expose drift or candidate terms, but they do not silently override canonical spelling, capitalization, or meaning.
 
