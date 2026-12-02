@@ -108,6 +108,50 @@ else
   pass "status without --repo is a usage error"
 fi
 
+# ---------------------------------------------------------------- config
+
+# A session re-read .claude/delegation.md after every compaction and hand-off.
+# config parses it once into one JSON line the session keeps in
+# run-state.json, with the delegate-status flags its parameters set.
+cat > "$TMP/delegation.md" <<'MD'
+# Delegation settings
+
+## Parameters
+
+| Parameter | Value |
+|---|---|
+| `label` | `agent-ready` |
+| `rank_labels` | `p1`, `p2` |
+| `max_worktrees` | 2 |
+| `claim_ttl` | 45 minutes |
+| `land` | on |
+| `walkthrough` | off |
+
+preflight: `pnpm lint --fix`
+
+## Verification scope
+
+- Run `./test/run.sh` once.
+
+## Project rules
+
+| `label` | `not-a-parameter` |
+MD
+out="$(PATH="$FIXTURES/bin:$PATH" "$STATUS" config --settings "$TMP/delegation.md")"
+check "config prints the Parameters table as one JSON object" "$out" \
+  '.parameters == {"label": "agent-ready", "rank_labels": "p1, p2", "max_worktrees": "2", "claim_ttl": "45 minutes", "land": "on", "walkthrough": "off"}'
+check "config reads only the Parameters section" "$out" '.parameters.label == "agent-ready"'
+check "config carries the preflight line and whether a Verification scope section exists" "$out" \
+  '.preflight == "pnpm lint --fix" and .verification_scope == true'
+check "config turns the parameters it knows into delegate-status flags" "$out" \
+  '.flags == ["--label", "agent-ready", "--rank-labels", "p1,p2", "--max-worktrees", "2", "--claim-ttl", "2700", "--land", "on"]'
+if [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" -eq 1 ]; then pass "config prints one line"; else fail "config prints one line"; fi
+rc=0; PATH="$FIXTURES/bin:$PATH" "$STATUS" config --settings "$TMP/missing.md" > /dev/null 2>&1 || rc=$?
+if [ "$rc" -eq 2 ]; then pass "config without a settings file exits 2"; else fail "config without a settings file exits 2 (exit $rc)"; fi
+printf '## Parameters\n\n| `claim_ttl` | soon |\n' > "$TMP/bad.md"
+rc=0; PATH="$FIXTURES/bin:$PATH" "$STATUS" config --settings "$TMP/bad.md" > /dev/null 2>&1 || rc=$?
+if [ "$rc" -eq 2 ]; then pass "config refuses a claim_ttl that is not a duration"; else fail "config refuses a claim_ttl that is not a duration (exit $rc)"; fi
+
 # ---------------------------------------------------------------- claim
 
 # Another session holds a live claim on issue 7: the claim is refused before

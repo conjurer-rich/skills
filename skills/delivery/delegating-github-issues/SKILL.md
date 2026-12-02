@@ -56,7 +56,7 @@ Several delegator sessions can run at once, so a session claims an issue (Work) 
 
 **Session name.** Before its first claim, a session takes its hand-off line's `session name`, else 8 random hex characters. Not the **Session title**; the two never mix.
 
-**`delegate-status`.** `scripts/delegate-status`, in this skill's directory, runs the claims and every fixed query and prints one JSON line. Run it from the main checkout with `--repo <owner>/<repo> --session <session>` and a flag for each parameter the project changed (`delegate-status --help`). Keep claim ids in `claims.json` in the run's scratch directory. On a non-zero exit, report its last line and stop.
+**`delegate-status`.** `scripts/delegate-status`, in this skill's directory, runs the claims and every fixed query and prints one JSON line. Run it from the main checkout with `--repo <owner>/<repo> --session <session>` and the `flags` that `delegate-status config` printed, kept in `run-state.json`. Keep claim ids in `claims.json` in the run's scratch directory. On a non-zero exit, report its last line and stop.
 
 - **Claim.** `claim <n>` prints `won` with the `id` (and `open_pr` when a delegated PR is open for the issue). When another session holds a live claim, it posts nothing, prints `lost` with the `holder` and exits 4; in a race, the loser deletes its own claim comment and exits 4. On exit 4, stop work on the item, never retry or take over. It reuses this session's live claim, so a session never claims an item twice. The winner adds the label, creating it if missing; Never `--force`.
 - **Heartbeat.** After a won claim, run `heartbeat <n> <id>` as a background task until you release. It renews every 15 minutes; exit 4 means the claim is lost: stop work on the item.
@@ -84,12 +84,12 @@ Read only the reference files for the entry point you run. Paths are relative to
 | Entry point | Read |
 |---|---|
 | **Pick** | `references/pick.md` |
-| **Work** `#N` | `references/work.md` and `references/tiers.md` |
-| **Review** `#PR` | `references/review.md`, `references/tiers.md` and `references/work.md` (its steps 5–10, bootstrap to ship) |
+| **Work** `#N` | `references/work-*.md` and `references/tiers.md` |
+| **Review** `#PR` | `references/review.md`, `references/tiers.md`, `references/work-{implement,checks,ship}.md` |
 | **Watch** | `references/watch-digest.md`, `references/watch.md` and `references/reclaim.md`, then the files of each step it runs |
-| **Run** | `references/run.md`, `references/watch-digest.md`, `references/watch.md`, `references/reclaim.md` and `references/pick.md`; `references/work.md` once Pick finds one |
-| **Land** `#PR` | `references/land.md`, `references/review.md` (its step 2, and steps 4–6 when step 3 has review to answer), `references/reclaim.md` and `references/work.md` (its steps 5, 6 and 10) |
-| **Sync** `#PR` | `references/sync.md`, then step 4 of `references/land.md`, step 2 of `references/review.md` and steps 5, 6 and 10 of `references/work.md` |
+| **Run** | `references/run.md`, `references/watch-digest.md`, `references/watch.md`, `references/reclaim.md` and `references/pick.md`; `references/work-*.md` once Pick finds one |
+| **Land** `#PR` | `references/land.md`, `references/review.md` (its step 2, and steps 4–6 when step 3 has review to answer), `references/reclaim.md`, `references/work-{implement,ship}.md` (steps 5, 6 and 10) |
+| **Sync** `#PR` | `references/sync.md`, step 4 of `references/land.md`, step 2 of `references/review.md` and steps 5, 6 and 10 of `references/work-{implement,ship}.md` |
 | **Blocked**, **Preview oracle rule** | `references/blocked-and-oracle.md`, when Work or Review sends you there or `oracle` is on |
 | **Hand-back contract** | `references/hand-back.md`, before any dispatch or ship |
 | **Session title**, **Running in a cloud container** | `references/session.md` |
