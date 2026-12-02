@@ -521,7 +521,7 @@ require_text '`rendered change: yes`' "the implementer reports whether the diff 
 # Measure it.
 require_text 'delegate-status cost-note <PR> --tool-calls' "every session writes its cost note"
 require_text '`delegate-status cost-note` then appends the cost line as the body'"'"'s last line; a later body edit keeps it.' "the PR body ends with the cost line"
-require_text 'Write the cost note (`references/handoff.md`) last, after steps 11 and 13 have finished editing the body.' "Work writes the cost note after every other body edit"
+require_text 'Write the cost note (`references/handoff.md`) last, after steps 11 and 13 have finished editing the body' "Work writes the cost note after every other body edit"
 require_script 'cmd_cost()' "the script sums cost notes"
 
 # Local suites duplicated CI: the implementer, the repair round and Land each
@@ -611,6 +611,19 @@ require_text '<!-- delegator sync: conflict <sha> -->' "Sync marks the head whos
 require_script '<!-- delegator sync: conflict ' "the script reads the sync marker"
 require_text 'When step 4 returned `conflict`, the line `<!-- delegator sync: conflict <sha> -->`' "a Land bail-out on a conflict stops Sync retrying it"
 require_script 'mergeable: .mergeable' "the script reads mergeability"
+
+# A draft PR whose checks went red sat Idle, and Work stopped without waiting
+# for CI, so nothing fixed a failure until the human noticed. Work now waits
+# on the head it pushed, and Watch repairs a CI-failing PR once per head.
+require_text '**CI failing** (`ci-failing`)' "Watch classes a PR whose head's checks are red"
+require_text 'Then run **Fix CI** (`references/fix-ci.md`) on each CI-failing PR' "Watch fixes CI-failing PRs"
+require_text 'Wait for the checks on the head just pushed before this Work stops' "Work waits on CI before it stops"
+require_text '`fail`: run **Fix CI** (`references/fix-ci.md`) on the PR from its step 1' "Work runs Fix CI on a red head"
+require_text 'Never skip, disable, quarantine or weaken a test' "Fix CI never weakens a test to get green"
+require_text '<!-- delegator ci-fix: <head> failed -->' "a failed Fix CI marks the head it tried"
+require_text 'Re-run the failed jobs once' "Fix CI re-runs a likely flake once"
+require_script '<!-- delegator ci-fix: ' "the script reads the Fix CI marker"
+require_script '"ci-failing"' "the script classes CI-failing PRs"
 
 # The delegator works through the human's login, so GitHub never notifies
 # them that a PR is ready again; the PR itself has to say so.

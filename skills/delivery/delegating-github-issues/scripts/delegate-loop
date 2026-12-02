@@ -156,6 +156,7 @@ v="$(param progress_label)" && [ -n "$v" ] && STATUS_ARGS+=(--progress-label "$v
 v="$(param max_worktrees)" && [ -n "$v" ] && STATUS_ARGS+=(--max-worktrees "$v")
 v="$(param max_open_prs)" && [ -n "$v" ] && STATUS_ARGS+=(--max-open-prs "$v")
 v="$(param land)" && [ -n "$v" ] && STATUS_ARGS+=(--land "$v")
+v="$(param max_ci_fixes)" && [ -n "$v" ] && STATUS_ARGS+=(--max-ci-fixes "$v")
 v="$(param claim_ttl)" && [ -n "$v" ] && STATUS_ARGS+=(--claim-ttl "$(ttl_seconds "$v")")
 v="$(param assignee_routing)" && [ -n "$v" ] && [ "$v" != off ] && STATUS_ARGS+=(--assignee-routing "$v")
 v="$(param answer_review_requests)" && [ -n "$v" ] && STATUS_ARGS+=(--answer-review-requests "$v")

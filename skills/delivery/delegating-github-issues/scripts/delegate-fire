@@ -264,6 +264,7 @@ v="$(param progress_label)" && [ -n "$v" ] && GATE_ARGS+=(--progress-label "$v")
 v="$(param max_worktrees)" && [ -n "$v" ] && GATE_ARGS+=(--max-worktrees "$v")
 v="$(param max_open_prs)" && [ -n "$v" ] && GATE_ARGS+=(--max-open-prs "$v")
 v="$(param land)" && [ -n "$v" ] && GATE_ARGS+=(--land "$v")
+v="$(param max_ci_fixes)" && [ -n "$v" ] && GATE_ARGS+=(--max-ci-fixes "$v")
 v="$(param claim_ttl)" && [ -n "$v" ] && GATE_ARGS+=(--claim-ttl "$(ttl_seconds "$v")")
 v="$(param answer_review_requests)" && [ -n "$v" ] && GATE_ARGS+=(--answer-review-requests "$v")
 MAX_CHAINS="$(param max_chains)"

@@ -13,13 +13,14 @@ The chat's name is how the human finds one delegator session among several, in t
 | **Work** step 2, once the claim on issue N wins | `#N <issue title>` |
 | **Work** step 12, once the PR opens | `PR #P (#N) <issue title>` |
 | **Review** step 1, once the claim on PR P wins | `Review PR #P <PR title>` |
+| **Fix CI** step 1, once the claim on PR P wins | `Fix CI PR #P <PR title>` |
 | **Land** step 1, once the claim on PR P wins | `Land PR #P <PR title>` |
 | **Sync** step 1, once the claim on PR P wins | `Sync PR #P <PR title>` |
 | A **Watch** or **Run** pass ends and the session has held no item yet (`title` in `run-state.json` is empty) | `/delegate watching <owner>/<repo>` |
 | **Hand-off** step 3, once the next session starts | `[handed off → <id>] <title>` |
 | **Hand-off** ends the loop without a next session | `[loop ended] <title>` |
 
-Cut the item's title at a word boundary with `…` so the whole stays within 60 characters. A Work, Review, Land or Sync the human started by hand keeps its item's title when it stops, and so does a run that trips the **Stop rule** or goes to **Blocked**: the title still says where the staged work is. A session that **Hand-off** ends adds a prefix to that title, so the human can pick out the stopped sessions in the sidebar: `<title>` is the current `title` in `run-state.json`, or the watching form when it is empty, and `<id>` is the last 8 characters of the new session's id, the end of its URL. The prefix is never cut; `<title>` is. Only a Watch or Run pass sets the watching form, only at its end, and only before the session's first item; once a session has worked an item it never goes back to the watching form.
+Cut the item's title at a word boundary with `…` so the whole stays within 60 characters. A Work, Review, Fix CI, Land or Sync the human started by hand keeps its item's title when it stops, and so does a run that trips the **Stop rule** or goes to **Blocked**: the title still says where the staged work is. A session that **Hand-off** ends adds a prefix to that title, so the human can pick out the stopped sessions in the sidebar: `<title>` is the current `title` in `run-state.json`, or the watching form when it is empty, and `<id>` is the last 8 characters of the new session's id, the end of its URL. The prefix is never cut; `<title>` is. Only a Watch or Run pass sets the watching form, only at its end, and only before the session's first item; once a session has worked an item it never goes back to the watching form.
 
 Set it with one call, counted in `tool_calls`, and write the new title to `run-state.json`. A rename that fails is reported in one line of the pass report and never stops a run: the title is a convenience.
 
