@@ -238,7 +238,7 @@ It exits 0 when it fired or had nothing to do, 1 when the gate or the trigger fa
 
 ## Caveats
 
-- **The gate sees no worktrees.** A runner has no delegated worktrees, so the `max_worktrees` budget always reads empty there. `max_open_prs` (drafts awaiting a first look, **Count** in `references/work.md`) and the lease are the limits that hold.
+- **The gate sees no worktrees.** A runner has no delegated worktrees, so the `max_worktrees` budget always reads empty there. `max_open_prs` (drafts awaiting a first look, **Count** in `references/work-intake.md`) and the lease are the limits that hold.
 - **Whose markers count.** The delegator trusts only markers and claims posted by its own login. A workflow token is no user, so the reusable workflow passes the caller repository's owner as that login. When the delegator posts as someone else, for example in a repository an organisation owns, set the `delegator-login` input to that login.
 - **A race ends the fired chain early, without a reserve token.** The gate reads the lease a minute or so before the fired session starts, and another chain may take the last slot in between. The fired chain's `lease take` then prints `full`, and its pass is finish-only: it reviews, lands and syncs what needs it, picks nothing, and ends. The workflow's `concurrency` group stops two runs from overlapping. With a reserve token the gate takes the slot before it fires, so the race cannot happen.
 - **The reserve token is a credential.** It can write every issue and comment in the repository as the delegator's login. Scope it to the one repository, to Issues and read-only Pull requests, and give it an expiry.

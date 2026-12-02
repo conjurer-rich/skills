@@ -17,6 +17,7 @@
 # calls fall back to GraphQL.
 #
 # Usage:
+#   delegate-status config      [--settings .claude/delegation.md]
 #   delegate-status status                     [options]
 #   delegate-status budget                     [options]
 #   delegate-status issue       <n>            [options]
@@ -98,7 +99,11 @@
 #                            unassigned issues as the login's (a dry run's preview of
 #                            an assignment it would make)
 #
-# Run it from the main checkout. status (without --sync-labels), next-action,
+# config parses the project's delegation settings once: the Parameters table
+# (backticks dropped), the `preflight:` line, whether a Verification scope
+# section exists, and `flags`, the delegate-status options its parameters
+# set. It reads no GitHub and needs no --repo.
+# Run it from the main checkout. config, status (without --sync-labels), next-action,
 # budget, issue, pr, holder, checks, watch-digest, cost, merged-sizes, assignees,
 # unassigned and lease status write nothing to GitHub. assignees prints an
 # issue's human assignees; assign adds --to as an assignee and prints them
@@ -183,6 +188,7 @@ REQUEST=0
 ANSWER_RR="blocking"
 FAIL_FAST=0
 TABLE=0
+SETTINGS_FILE=""
 MAX_CI_FIXES=2
 PRS_ONLY=0
 FROM=""
@@ -240,6 +246,7 @@ while [ $# -gt 0 ]; do
     --answer-review-requests) ANSWER_RR="${2:-}"; shift 2 ;;
     --fail-fast) FAIL_FAST=1; shift ;;
     --table) TABLE=1; shift ;;
+    --settings) SETTINGS_FILE="${2:-}"; shift 2 ;;
     --max-ci-fixes) MAX_CI_FIXES="${2:-}"; shift 2 ;;
     --prs-only) PRS_ONLY=1; shift ;;
     --from) FROM="${2:-}"; shift 2 ;;
@@ -258,7 +265,7 @@ done
 
 [ "${#POSITIONAL[@]}" -gt 0 ] || usage
 COMMAND="${POSITIONAL[0]}"
-[ -n "$REPO" ] || die "--repo <owner/repo> is required" 2
+[ -n "$REPO" ] || [ "$COMMAND" = config ] || die "--repo <owner/repo> is required" 2
 case "$CLAIM_TTL$MAX_WORKTREES$MAX_OPEN_PRS$MAX_CHAINS$LEASE_ISSUE$WAIT$LIMIT$EVERY$INTERVAL$MAX_INTERVAL$TOOL_CALLS$ADDRESSED$TICKET$PR$TICKET_TTL$PICKS$MAX_CI_FIXES" in
   *[!0-9]*) die "--claim-ttl, --max-worktrees, --max-open-prs, --max-chains, --lease-issue, --wait, --limit, --every, --interval, --max-interval, --tool-calls, --addressed, --ticket, --pr, --ticket-ttl, --picks and --max-ci-fixes take whole numbers" 2 ;;
 esac
@@ -1955,6 +1962,52 @@ cmd_rerun() {
     '{item: $n, head: $sha, result: (if $r == [] then "nothing" else "rerun" end), runs: $r}'
 }
 
+# The project's delegation settings as one JSON line, so a session parses
+# .claude/delegation.md once and keeps the result in run-state.json instead
+# of re-reading the file after a compaction or a hand-off.
+cmd_config() {
+  local file="${SETTINGS_FILE:-$(git rev-parse --show-toplevel 2> /dev/null || pwd)/.claude/delegation.md}" params ttl n unit
+  [ -r "$file" ] || die "no delegation settings at $file" 2
+  params="$(awk '
+      /^## / { inside = ($0 ~ /^## Parameters[[:space:]]*$/); next }
+      inside && /^\|[[:space:]]*`[a-z_]+`[[:space:]]*\|/ {
+        line = $0; sub(/^\|[[:space:]]*`/, "", line)
+        name = line; sub(/`.*/, "", name)
+        value = line; sub(/^[^|]*\|/, "", value); sub(/\|.*$/, "", value)
+        gsub(/`/, "", value); gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+        printf "%s\t%s\n", name, value
+      }' "$file" | jq -Rsc 'split("\n") | map(select(length > 0) | split("\t") | {key: .[0], value: .[1]}) | from_entries')"
+  ttl="$(printf '%s' "$params" | jq -r '.claim_ttl // ""')"
+  if [ -n "$ttl" ]; then
+    n="${ttl%% *}"; unit="${ttl#* }"
+    [ "$unit" = "$ttl" ] && unit=seconds
+    case "$n" in ''|*[!0-9]*) die "claim_ttl in $file is not a duration: $ttl" 2 ;; esac
+    case "$unit" in
+      minute|minutes) ttl=$((n * 60)) ;;
+      hour|hours) ttl=$((n * 3600)) ;;
+      second|seconds) ttl="$n" ;;
+      *) die "claim_ttl in $file is not a duration: $ttl" 2 ;;
+    esac
+  fi
+  jq -nc --argjson p "$params" --arg ttl "$ttl" --arg file "$file" \
+    --arg preflight "$(sed -n 's/^preflight:[[:space:]]*//p' "$file" | head -n 1 | tr -d '`')" \
+    --argjson vs "$(if grep -q '^## Verification scope' "$file"; then echo true; else echo false; fi)" '
+    [ ["label", "--label"], ["rank_labels", "--rank-labels"], ["branch_prefix", "--prefix"],
+      ["progress_label", "--progress-label"], ["answer_label", "--answer-label"],
+      ["blocked_label", "--blocked-label"], ["review_label", "--review-label"],
+      ["max_worktrees", "--max-worktrees"], ["max_open_prs", "--max-open-prs"],
+      ["max_chains", "--max-chains"], ["claim_ttl", "--claim-ttl"], ["land", "--land"],
+      ["assignee_routing", "--assignee-routing"], ["answer_review_requests", "--answer-review-requests"],
+      ["max_ci_fixes", "--max-ci-fixes"] ] as $known
+    | { settings: $file, parameters: $p,
+        preflight: (if $preflight == "" then null else $preflight end),
+        verification_scope: $vs,
+        flags: [ $known[] as [$k, $f] | select($p[$k] != null)
+                 | $f, (if $k == "claim_ttl" then $ttl
+                        elif $k == "rank_labels" then ($p[$k] | gsub("[[:space:]]"; ""))
+                        else $p[$k] end) ] }'
+}
+
 cmd_checks() {
   local n=null sha current result deadline failing annotated="[]" check
   if [ -n "$REF" ]; then
@@ -2315,6 +2368,7 @@ case "$COMMAND" in
   to-draft) cmd_to_draft ;;
   merge) cmd_merge ;;
   checks) cmd_checks ;;
+  config) cmd_config ;;
   rerun) cmd_rerun ;;
   watch-digest) cmd_watch_digest ;;
   cost-note) cmd_cost_note ;;

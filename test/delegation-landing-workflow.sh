@@ -576,15 +576,27 @@ require_text 'delegate-status comment N --body-file <file>' "issue comments go o
 require_text '1. `delegate-status to-draft <PR>`.' "Bail-out returns the PR to draft over REST"
 require_text 'is briefed with `delegate-status`'"'"'s absolute path and `--repo`' "subagents that write to GitHub can reach the script"
 
-# Efficiency. A Run pass read work.md (the largest reference) even when Watch
+# Efficiency. A Run pass read Work's files (the largest references) even when Watch
 # found nothing and the budget was at its limit; Reclaim, which every pass
 # needs, now lives on its own.
-if grep -Fq '| **Run** | `references/run.md`, `references/watch-digest.md`, `references/watch.md`, `references/reclaim.md` and `references/pick.md`; `references/work.md` once Pick finds one |' "$CORE"; then
-  pass "a Run pass reads work.md only once Pick finds a candidate"
+if grep -Fq '| **Run** | `references/run.md`, `references/watch-digest.md`, `references/watch.md`, `references/reclaim.md` and `references/pick.md`; `references/work-*.md` once Pick finds one |' "$CORE"; then
+  pass "a Run pass reads Work's files only once Pick finds a candidate"
 else
-  fail "a Run pass reads work.md only once Pick finds a candidate"
+  fail "a Run pass reads Work's files only once Pick finds a candidate"
 fi
-require_text 'Only when Pick returns a candidate, read `references/work.md`' "run.md defers work.md"
+require_text 'Only when Pick returns a candidate, read `references/work-*.md`' "run.md defers Work's files"
+# Review, Land and Sync loaded all of work.md to run a few of its steps, and
+# a session re-read .claude/delegation.md after each compaction. Work is now
+# split by step group, and the parameters are parsed once.
+for f in work-intake work-implement work-checks work-ship work-ci; do
+  if [ -f "$SKILL_DIR/references/$f.md" ]; then pass "Work's $f steps have their own file"; else fail "Work's $f steps have their own file"; fi
+done
+if [ -e "$SKILL_DIR/references/work.md" ]; then fail "work.md is replaced by the step-group files"; else pass "work.md is replaced by the step-group files"; fi
+if grep -Fq -- "\`references/work-*.md\` and \`references/tiers.md\`" "$CORE"; then pass "Work loads every step-group file"; else fail "Work loads every step-group file"; fi
+if grep -Fq '`references/work-{implement,ship}.md` (steps 5, 6 and 10)' "$CORE"; then pass "Land loads only the Work files for its steps"; else fail "Land loads only the Work files for its steps"; fi
+if grep -Fq '| **Review** `#PR` | `references/review.md`, `references/tiers.md`, `references/work-{implement,checks,ship}.md` |' "$CORE"; then pass "Review loads only the Work files for its steps"; else fail "Review loads only the Work files for its steps"; fi
+require_text 'runs `delegate-status config` from the main checkout and writes its JSON line to `run-state.json` as `config`' "the session parses the parameters once"
+require_text 'never reads `.claude/delegation.md` again' "the session never re-reads the settings file"
 reject_regex 'Work\*\* step 2'"'"'s Reclaim' "nothing sends a pass to work.md for Reclaim"
 # get_session ran once per /loop pass; the id is the session's, not the run's.
 require_text 'Call `get_session` once per session, not once per run' "the cloud session id is fetched once per session"
@@ -664,7 +676,7 @@ if [ -x "$SKILL_DIR/scripts/delegate-status" ]; then
 else
   fail "the bookkeeping script ships executable"
 fi
-for ref in pick work review watch run land sync blocked-and-oracle hand-back session reclaim tiers watch-digest handoff; do
+for ref in pick review watch run land sync blocked-and-oracle hand-back session reclaim tiers watch-digest handoff; do
   if [ -f "$SKILL_DIR/references/$ref.md" ] && grep -Fq -- "\`references/$ref.md\`" "$CORE"; then
     pass "references/$ref.md exists and the core's index names it"
   else

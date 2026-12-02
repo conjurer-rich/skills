@@ -107,9 +107,9 @@ else
   pass "the command does not pin a model for the loop session"
 fi
 SKILL_DIR="$REPO_ROOT/skills/delivery/delegating-github-issues"
-require_text "$SKILL_DIR/references/work.md" '`model: <implementer_model_small>` when step 4 expected S and `model: <implementer_model_large>` otherwise' "the implementer's model follows the expected tier"
-require_text "$SKILL_DIR/references/work.md" 'any doubt predicts **not S**' "doubt predicts the large tier"
-require_text "$SKILL_DIR/references/work.md" 'Escalate at most once per run, never from `<implementer_model_large>` to `<implementer_model_small>`' "escalation is once and only upward"
+require_text "$SKILL_DIR/references/work-implement.md" '`model: <implementer_model_small>` when step 4 expected S and `model: <implementer_model_large>` otherwise' "the implementer's model follows the expected tier"
+require_text "$SKILL_DIR/references/work-intake.md" 'any doubt predicts **not S**' "doubt predicts the large tier"
+require_text "$SKILL_DIR/references/work-implement.md" 'Escalate at most once per run, never from `<implementer_model_large>` to `<implementer_model_small>`' "escalation is once and only upward"
 require_text "$SKILL_DIR/SKILL.md" '| `implementer_model_small` | `sonnet` |' "the small implementer model defaults to sonnet"
 require_text "$SKILL_DIR/SKILL.md" '| `implementer_model_large` | `opus` |' "the large implementer model defaults to opus"
 require_text "$SKILL_DIR/references/sync.md" '`model: <review_model>`, `run_in_background: true`' "Sync's resolution check is dispatched on the review model"
