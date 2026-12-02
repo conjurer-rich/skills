@@ -8,7 +8,7 @@ The counters live in `run-state.json` in the run's scratch directory: `tool_call
 
 ## Stopping
 
-1. **Checkpoint.** At the hand-off threshold, finish the current item to its next checkpoint first: Work runs on to its PR (or **Blocked**); Review, Land and Sync run on to their push, or to their stop without one. At the hard stop, stop at once, leaving staged work in the worktree.
+1. **Checkpoint.** At the hand-off threshold, finish the current item to its next checkpoint first: Work runs on to its PR (or **Blocked**); Review, Fix CI, Land and Sync run on to their push, or to their stop without one. At the hard stop, stop at once, leaving staged work in the worktree.
 2. **Walkthrough.** Stop any walkthrough stack the run left running.
 3. **Hand-off comment.** When the run holds a PR, renew its claim and post one comment on it with `delegate-status comment <PR> --body-file <file>`:
 

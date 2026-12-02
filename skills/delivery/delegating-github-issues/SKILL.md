@@ -36,6 +36,7 @@ The calling command supplies these; defaults apply when it does not, and keep th
 | `walkthrough_paths` | the UI root, minus `**/*.test.*`, `**/*.spec.*` and `**/__tests__/**` | Globs of user-visible UI files; a glob starting with `!` excludes |
 | `oracle` | off | When on, apply the Preview oracle rule |
 | `land` | off | When on, Work opens drafts, and **Land** may merge a PR the human marked Ready for review |
+| `max_ci_fixes` | 2 | Fix CI rounds per PR |
 | `claim_ttl` | 45 minutes | A claim with no heartbeat for this long lapses, and another session may take the item |
 | `progress_label` | `in-progress` | On an item only during a live claim on it, never for a ticket alone |
 | `answer_label`, `blocked_label`, `review_label` | `needs-answer`, `blocked`, `awaiting-review` | Derived, ticketed issues too: human must answer; blocked; PR to review |
@@ -51,16 +52,16 @@ A comment **needs an answer** when it does not contain `<!-- delegator`, it does
 
 ## Claims
 
-Several delegator sessions can run at once, so a session claims an issue (Work) or PR (Review, Land, Sync) with a comment before it changes anything. The claim comment is the lock: it ends `<!-- delegator claim: <session> -->`, it is live while its heartbeat is within `claim_ttl`, and the live claim with the lowest comment id wins. `<progress_label>` only tells humans; it never decides who holds an item.
+Several delegator sessions can run at once, so a session claims an issue (Work) or PR (Review, Fix CI, Land, Sync) with a comment before it changes anything. The claim comment is the lock: it ends `<!-- delegator claim: <session> -->`, it is live while its heartbeat is within `claim_ttl`, and the live claim with the lowest comment id wins. `<progress_label>` only tells humans; it never decides who holds an item.
 
 **Session name.** Before its first claim, a session takes its hand-off line's `session name`, else 8 random hex characters. Not the **Session title**; the two never mix.
 
 **`delegate-status`.** `scripts/delegate-status`, in this skill's directory, runs the claims and every fixed query and prints one JSON line. Run it from the main checkout with `--repo <owner>/<repo> --session <session>` and a flag for each parameter the project changed (`delegate-status --help`). Keep claim ids in `claims.json` in the run's scratch directory. On a non-zero exit, report its last line and stop.
 
 - **Claim.** `claim <n>` prints `won` with the `id` (and `open_pr` when a delegated PR is open for the issue). When another session holds a live claim, it posts nothing, prints `lost` with the `holder` and exits 4; in a race, the loser deletes its own claim comment and exits 4. On exit 4, stop work on the item, never retry or take over. It reuses this session's live claim, so a session never claims an item twice. The winner adds the label, creating it if missing; Never `--force`.
-- **Heartbeat.** After a won claim, run `heartbeat <n> <id>` as a background task until you release. It renews every 15 minutes; when it exits 4 the claim is lost, so stop work on the item.
+- **Heartbeat.** After a won claim, run `heartbeat <n> <id>` as a background task until you release. It renews every 15 minutes; exit 4 means the claim is lost: stop work on the item.
 - **Confirm.** `confirm <n> <id>` prints `live` or `lost`. Confirm before any push, PR creation or merge. On `lost`, write nothing more to the item, report it lost to the holder, and leave staged work in the worktree.
-- **Renew.** `renew <n> <id>` confirms, then rewrites the claim's first line to end `renewed <UTC time>`. A lapsed claim keeps its low id, so renewing it blindly would take the item back from the session that claimed it since: a lapsed claim prints `lost` and nothing is written. Renew in place of Confirm before every push and before a hand-off; without a heartbeat, also before each long step (Work steps 6–9, Review step 5, Land steps 5 and 7, Sync steps 3 and 4).
+- **Renew.** `renew <n> <id>` confirms, then rewrites the claim's first line to end `renewed <UTC time>`. A lapsed claim keeps its low id, so renewing it blindly would take the item from whoever claimed it since: a lapsed claim prints `lost` and nothing is written. Renew in place of Confirm before every push and before a hand-off; without a heartbeat, also before each long step (Work steps 6–9, Review step 5, Land steps 5 and 7, Sync steps 3 and 4).
 - **Release.** Every stop releases the claim with `release <n> <id>`, which removes the label first. A stop that posted nothing else on the item deletes the claim comment (`--delete`); any other stop rewrites it (`--reason "<one-line reason>"`) as ``Released by delegator session `<session>`: <reason>.`` and `<!-- delegator claim-released: <session> -->`. It refuses a comment that is not this session's.
 
 A Land waiting on a background task has not stopped: its claim, heartbeat and label hold. Review steps inside Land use Land's claim. The human frees a claim by deleting it.
@@ -85,7 +86,7 @@ Read only the reference files for the entry point you run. Paths are relative to
 | **Pick** | `references/pick.md` |
 | **Work** `#N` | `references/work.md` and `references/tiers.md` |
 | **Review** `#PR` | `references/review.md`, `references/tiers.md` and `references/work.md` (its steps 5–10, bootstrap to ship) |
-| **Watch** | `references/watch-digest.md`, `references/watch.md` and `references/reclaim.md`, then the files for any Review, Land or Sync it runs |
+| **Watch** | `references/watch-digest.md`, `references/watch.md` and `references/reclaim.md`, then the files of each step it runs |
 | **Run** | `references/run.md`, `references/watch-digest.md`, `references/watch.md`, `references/reclaim.md` and `references/pick.md`; `references/work.md` once Pick finds one |
 | **Land** `#PR` | `references/land.md`, `references/review.md` (its step 2, and steps 4–6 when step 3 has review to answer), `references/reclaim.md` and `references/work.md` (its steps 5, 6 and 10) |
 | **Sync** `#PR` | `references/sync.md`, then step 4 of `references/land.md`, step 2 of `references/review.md` and steps 5, 6 and 10 of `references/work.md` |
@@ -122,7 +123,7 @@ End with the project's PR footer. `delegate-status cost-note` then appends the c
 - Kill a process to free a worktree directory; report the leftover path instead.
 - Edit or delete another session's claim. A session touches only its own claim comments.
 - Enter a worktree, or run any git command inside one beyond those `references/hand-back.md` lists.
-- Read a subagent's diff, screenshot, browser snapshot, test log or report body into the main context; read its verdict table or findings list from the file instead.
+- Read a subagent's diff, screenshot, browser snapshot, test log or report body into the main context; read its verdict from the file.
 - Fork the conversation into a subagent; every brief is self-contained.
 - `git stash`, `git commit --amend` on a pushed branch, or `git branch -D`.
 - Re-run, or hand to another agent, a command that a subagent's own permission system refused: a refusal is an answer, not an obstacle.

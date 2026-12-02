@@ -41,6 +41,7 @@
 #   delegate-status merge       <pr> --sha <verified head>             [options]
 #   delegate-status checks      <pr> [--head <sha>] [--wait <s>] [--fail-fast] [--table]
 #   delegate-status checks      --ref <branch or sha> [--table]        [options]
+#   delegate-status rerun       <pr> --head <sha>                      [options]
 #   delegate-status next-action                [--from <status file>] [--ticket <n> [--pr <p>]] [--picks <n>] [options]
 #   delegate-status watch-digest --state <file> [--record] [--prs-only] [--interval 10] [--max-interval 60]
 #   delegate-status cost-note   <pr> --tool-calls <n> [--handoff]      [options]
@@ -64,6 +65,8 @@
 #   --answer-label needs-answer                        --blocked-label blocked
 #   --review-label awaiting-review
 #   --max-worktrees 1        --max-open-prs 6          --land off|on
+#   --max-ci-fixes 2         status and pr: the Fix CI attempts a PR gets in all; past
+#                            them a red head stays idle and waits on the human
 #   --max-chains 1           lease only: the slots, so the delegator chains that run at once
 #   --lease-label delegator-lease                      --lease-issue <n> (skips the label lookup)
 #   --cache <file>           status and next-action: Pick's skip cache, read and rewritten
@@ -108,6 +111,8 @@
 # marked reviews opened with a `blocking` or `should fix` finding, by first
 # comment id; with --request and an open thread, it re-requests a review from
 # that reviewer (writes) and prints `requested: true`. Exit status:
+# rerun re-runs the failed jobs of each failing Actions check on --head, which
+# must still be the PR's head, and prints the runs it re-ran (writes).
 # 0 done, 1 a gh or git call failed, 2 usage, 3 refused (the comment is
 # another session's, or a live claim backs the label), 4 another session
 # holds a live claim on the item (claim, heartbeat, lease heartbeat and hand),
@@ -178,6 +183,7 @@ REQUEST=0
 ANSWER_RR="blocking"
 FAIL_FAST=0
 TABLE=0
+MAX_CI_FIXES=2
 PRS_ONLY=0
 FROM=""
 CHAIN=""
@@ -234,6 +240,7 @@ while [ $# -gt 0 ]; do
     --answer-review-requests) ANSWER_RR="${2:-}"; shift 2 ;;
     --fail-fast) FAIL_FAST=1; shift ;;
     --table) TABLE=1; shift ;;
+    --max-ci-fixes) MAX_CI_FIXES="${2:-}"; shift 2 ;;
     --prs-only) PRS_ONLY=1; shift ;;
     --from) FROM="${2:-}"; shift 2 ;;
     --chain) CHAIN="${2:-}"; shift 2 ;;
@@ -252,10 +259,11 @@ done
 [ "${#POSITIONAL[@]}" -gt 0 ] || usage
 COMMAND="${POSITIONAL[0]}"
 [ -n "$REPO" ] || die "--repo <owner/repo> is required" 2
-case "$CLAIM_TTL$MAX_WORKTREES$MAX_OPEN_PRS$MAX_CHAINS$LEASE_ISSUE$WAIT$LIMIT$EVERY$INTERVAL$MAX_INTERVAL$TOOL_CALLS$ADDRESSED$TICKET$PR$TICKET_TTL$PICKS" in
-  *[!0-9]*) die "--claim-ttl, --max-worktrees, --max-open-prs, --max-chains, --lease-issue, --wait, --limit, --every, --interval, --max-interval, --tool-calls, --addressed, --ticket, --pr, --ticket-ttl and --picks take whole numbers" 2 ;;
+case "$CLAIM_TTL$MAX_WORKTREES$MAX_OPEN_PRS$MAX_CHAINS$LEASE_ISSUE$WAIT$LIMIT$EVERY$INTERVAL$MAX_INTERVAL$TOOL_CALLS$ADDRESSED$TICKET$PR$TICKET_TTL$PICKS$MAX_CI_FIXES" in
+  *[!0-9]*) die "--claim-ttl, --max-worktrees, --max-open-prs, --max-chains, --lease-issue, --wait, --limit, --every, --interval, --max-interval, --tool-calls, --addressed, --ticket, --pr, --ticket-ttl, --picks and --max-ci-fixes take whole numbers" 2 ;;
 esac
 [ -n "$TICKET_TTL" ] || die "--ticket-ttl takes a whole number" 2
+[ -n "$MAX_CI_FIXES" ] || die "--max-ci-fixes takes a whole number" 2
 CHAIN="${CHAIN:-$SESSION}"
 case "$CHAIN" in *[!0-9A-Za-z._-]*) die "--chain takes letters, digits, ., _ and -" 2 ;; esac
 case "$LAND" in on|off) ;; *) die "--land takes on or off" 2 ;; esac
@@ -1333,14 +1341,21 @@ query($owner:String!,$repo:String!,$pr:Int!){ repository(owner:$owner,name:$repo
 
 # Classify one delegated PR (one pr_norm object of a single-PR read, which
 # alone carries mergeability): its claim, what needs an answer (with bodies,
-# under .items), Ready, a merge conflict and the latest Land and Sync markers.
+# under .items), Ready, a merge conflict, failing CI on its head and the
+# latest Land, Sync and Fix CI markers.
+# It is ci-failing when its head's checks are complete and red for a check no
+# `not-this-pr` marker covers, no Fix CI marker names that head (`rerun`
+# alone does not count: the re-run's result is the new reading), and fewer
+# than --max-ci-fixes Fix CI rounds have run on the PR.
 # It awaits review when it is idle, this session is not working on it, and
 # the human has not approved its head; review_base is the head of the
 # human's last review.
 # A thread is named by its first comment's id, the one `reply` answers.
 pr_json() {
-  local pr="$1" number comments threads review_comments reviews timeline result
+  local pr="$1" number comments threads review_comments reviews timeline checks result
   number="$(printf '%s' "$pr" | jq '.number')"
+  checks="$(checks_json "$number" "$(printf '%s' "$pr" | jq -r '.headRefOid')" \
+    | jq -c '{state, complete, failing: [.failing[].name]}')"
   comments="$(comments_of "$number")"
   threads="$(threads_of "$number")"
   # Only the fields the classifier reads: a REST object carries a dozen URLs.
@@ -1352,8 +1367,9 @@ pr_json() {
     | jq -c '[.[] | select(.event == "ready_for_review" or .event == "committed") | .event]')"
   result="$(jq -nc --slurpfile p "$(json_file "$pr")" --slurpfile c "$(json_file "$comments")" --argjson w "$(winner_of "$comments")" \
       --slurpfile t "$(json_file "$threads")" --slurpfile rc "$(json_file "$review_comments")" \
-      --slurpfile rv "$(json_file "$reviews")" --slurpfile tl "$(json_file "$timeline")" \
-      --arg s "$SESSION" --arg pl "$PROGRESS_LABEL" --arg land "$LAND" --argjson rr_all "$RR_ALL" "$JQ_DEFS"'
+      --slurpfile rv "$(json_file "$reviews")" --slurpfile tl "$(json_file "$timeline")" --argjson ck "$checks" \
+      --arg s "$SESSION" --arg pl "$PROGRESS_LABEL" --arg land "$LAND" --argjson rr_all "$RR_ALL" \
+      --argjson max_ci "$MAX_CI_FIXES" "$JQ_DEFS"'
       $p[0] as $p | $c[0] as $c | $t[0] as $t | $rc[0] as $rc | $rv[0] as $rv | $tl[0] as $tl
       | ($rc | map({key: (.id | tostring), value: .}) | from_entries) as $by_id
       | [$rv[] | select(rr_marked) | .id] as $rr_ids
@@ -1380,6 +1396,15 @@ pr_json() {
           | capture("<!-- delegator land: reviewed (?<sha>[^ ]+) -->").sha] | last) as $marker
       | ([$c[].body // "" | select(contains("<!-- delegator sync: conflict "))
           | capture("<!-- delegator sync: conflict (?<sha>[^ ]+) -->").sha] | last) as $sync
+      | [$c[].body // "" | scan("<!-- delegator ci-fix: ([^ ]+) ([a-z]+) -->") | {sha: .[0], outcome: .[1]}] as $ci_marks
+      | ($ci_marks | last // null) as $ci_marker
+      | [$c[].body // "" | scan("<!-- delegator not-this-pr: ([^ ]+) -->") | .[0]] as $ntp
+      | [$ck.failing[] | select(("check:" + .) as $k | $ntp | index($k) | not)] as $ci_red
+      | ([$ci_marks[] | select(.outcome != "rerun")] | length) as $ci_rounds
+      | ($ck.complete and $ck.state == "fail" and ($ci_red | length) > 0
+         and ([$ci_marks[] | select(.sha == $p.headRefOid and .outcome != "rerun")] | length) == 0
+         and $ci_rounds < $max_ci
+         and ($p.title | startswith("[blocked]") | not)) as $ci_failing
       | ($p.mergeable == false) as $conflicted
       | ($needs.threads + $needs.comments + $needs.reviews | length > 0) as $any
       | ([$tl[] | select(. == "ready_for_review")] | length) as $ready
@@ -1393,11 +1418,15 @@ pr_json() {
           mergeable: $p.mergeable, conflicted: $conflicted,
           sync_marker: (if $sync == null then null else {sha: $sync, current: ($sync == $p.headRefOid)} end),
           handoff: ([$c[] | select(.body // "" | contains("<!-- delegator:handoff -->")) | {id, body}] | last // null),
-          not_this_pr: ([$c[].body // "" | scan("<!-- delegator not-this-pr: ([^ ]+) -->") | .[0]] | unique),
+          not_this_pr: ($ntp | unique),
+          checks: ($ck + {red: $ci_red}),
+          ci_marker: (if $ci_marker == null then null else $ci_marker + {current: ($ci_marker.sha == $p.headRefOid)} end),
+          ci_rounds: $ci_rounds,
           items: $items }
       | .class = (if .holder != null then "claimed"
                   elif $land == "on" and ($p.isDraft | not) and $ready > 0 then "ready"
                   elif $any and ($p.isDraft or $land == "off") then "needs-review"
+                  elif $ci_failing and ($p.isDraft or $land == "off") then "ci-failing"
                   elif $conflicted and $sync != $p.headRefOid then "conflicted"
                   else "idle" end)
       | ([$rv[] | select(human_review)] | last) as $last_review
@@ -1668,6 +1697,7 @@ next_action_of() {
         else
           (if $p != null then
              if $p.class == "needs-review" then {action: "watch", reasons: ["PR #\($pr) needs review"]}
+             elif $p.class == "ci-failing" then {action: "watch", reasons: ["PR #\($pr) has failing checks"]}
              elif $p.class == "conflicted" then {action: "watch", reasons: ["PR #\($pr) has a merge conflict"]}
              elif $p.class == "ready" then {action: "land", reasons: ["PR #\($pr) is marked ready"]}
              elif $p.class == "claimed" then {action: "idle", reasons: ["PR #\($pr) is claimed by \($p.holder)"]}
@@ -1685,10 +1715,11 @@ next_action_of() {
     | (if $t == null then null else for_ticket($t) end) as $answer
     | if $answer != null then $answer else
     [ .prs[] | select(.class == "needs-review") | "PR #\(.number) needs review" ] as $review
+    | [ .prs[] | select(.class == "ci-failing") | "PR #\(.number) has failing checks" ] as $ci
     | [ .prs[] | select(.class == "conflicted") | "PR #\(.number) has a merge conflict" ] as $sync
     | [ .prs[] | select(.class == "ready") | "PR #\(.number) is marked ready" ] as $land
     | (if .pick != null and (.budget.at_limit | not) then ["issue #\(.pick.number) is eligible"] else [] end) as $pick
-    | if ($review + $sync | length) > 0 then {action: "watch", reasons: ($review + $sync + $land + $pick)}
+    | if ($review + $ci + $sync | length) > 0 then {action: "watch", reasons: ($review + $ci + $sync + $land + $pick)}
       elif ($land | length) > 0 then {action: "land", reasons: ($land + $pick)}
       elif ($pick | length) > 0 then {action: "pick", reasons: $pick, issue: .pick.number}
       else {action: "idle",
@@ -1704,7 +1735,7 @@ next_action_of() {
         picks: (if .budget.at_limit then []
                 else [.issues[] | select(.state == "free" or (.state == "held" and .criteria != null and .reason == null))
                       | {number, title}][:([$picks, .budget.max_open_prs - .budget.open_prs] | min | [., 0] | max)] end),
-        finish: [.prs[] | select(.class == "needs-review" or .class == "conflicted" or .class == "ready") | .number]}
+        finish: [.prs[] | select(.class == "needs-review" or .class == "ci-failing" or .class == "conflicted" or .class == "ready") | .number]}
       end)
     + (if $cycles == [] then {} else {cycles: $cycles} end)
     + ([(.issues // [])[] | select(.state == "assigned" or .state == "unassigned") | {number, reason: .state, assignees}] as $skipped
@@ -1903,6 +1934,27 @@ checks_table() {
 # caller pushed), or --ref. A PR whose head has moved past --head reports
 # superseded. Without --fail-fast it waits until checks exist and none is
 # pending, so the table names every failing job at once.
+# Fix CI's flake retry: re-run the failed jobs of each Actions run with a
+# failing check on the PR's head. A head the PR has moved past is superseded,
+# and nothing is re-run.
+cmd_rerun() {
+  need_args 2
+  [ -n "$HEAD" ] || die "rerun takes --head <sha>" 2
+  local n="${POSITIONAL[1]}" current runs run
+  current="$(gh_json api "repos/$REPO/pulls/$n" | jq -r '.head.sha')"
+  if [ "$HEAD" != "$current" ]; then
+    jq -nc --argjson n "$n" --arg sha "$HEAD" --arg c "$current" '{item: $n, head: $sha, current_head: $c, result: "superseded", runs: []}'
+    return
+  fi
+  runs="$(checks_json "$n" "$HEAD" | jq -c '[.failing[].run | select(. != null)] | unique')"
+  while IFS= read -r run; do
+    [ -n "$run" ] || continue
+    gh_json api -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs" > /dev/null
+  done < <(printf '%s' "$runs" | jq -r '.[]')
+  jq -nc --argjson n "$n" --arg sha "$HEAD" --argjson r "$runs" \
+    '{item: $n, head: $sha, result: (if $r == [] then "nothing" else "rerun" end), runs: $r}'
+}
+
 cmd_checks() {
   local n=null sha current result deadline failing annotated="[]" check
   if [ -n "$REF" ]; then
@@ -1958,10 +2010,11 @@ cmd_checks() {
 # reads the comments and keeps the 👍 count GitHub rolls up on the latest
 # derived-criteria comment, as `votes`. No reactions call is made.
 digest_json() {
-  local prs_only="$1" prs="{}" issues="{}" n pull marks votes list
+  local prs_only="$1" prs="{}" issues="{}" n pull ci marks votes list
   while IFS= read -r n; do
     [ -n "$n" ] || continue
     pull="$(gh_json api "repos/$REPO/pulls/$n")"
+    ci="$(checks_json "$n" "$(printf '%s' "$pull" | jq -r '.head.sha')" | jq -r '.state')"
     marks="$( { comments_of "$n"; list_of "repos/$REPO/pulls/$n/comments?per_page=100"; list_of "repos/$REPO/pulls/$n/reviews?per_page=100"; } \
       | jq -sc --argjson all "$RR_ALL" "$JQ_DEFS"'
         def plain: {id, body, login: (.user.login // ""), type: (.user.type // "")} | needs_answer;
@@ -1970,8 +2023,8 @@ digest_json() {
             (.[1] | map(select(plain or ({body, review: .pull_request_review_id, reply: .in_reply_to_id} | rr_thread_finding($ids; $all))))),
             (.[2] | map(select(plain or (rr_marked and rr_unplaced($all))))) ]
         | map(map(.id) | max // 0)')"
-    prs="$(jq -c --arg n "$n" --argjson p "$pull" --argjson m "$marks" \
-      '. + {($n): {head: $p.head.sha, draft: ($p.draft // false), conflicted: ($p.mergeable == false),
+    prs="$(jq -c --arg n "$n" --argjson p "$pull" --argjson m "$marks" --arg ci "$ci" \
+      '. + {($n): {head: $p.head.sha, draft: ($p.draft // false), conflicted: ($p.mergeable == false), checks: $ci,
                     comment: $m[0], review_comment: $m[1], review: $m[2]}}' <<< "$prs")"
   done < <(open_prs | jq -r --arg p "$PREFIX" '.[] | select(.headRefName | startswith($p)) | .number')
   if [ "$prs_only" -eq 0 ]; then
@@ -2000,6 +2053,7 @@ digest_reasons() {
           | (if $x.head != $y.head then "PR #\($k): new commits" else empty end),
             (if $x.draft != $y.draft then (if $y.draft then "PR #\($k): back to draft" else "PR #\($k): marked ready" end) else empty end),
             (if $x.conflicted != $y.conflicted then "PR #\($k): mergeability changed" else empty end),
+            (if $x.head == $y.head and ($x.checks // null) != $y.checks then "PR #\($k): checks \($y.checks)" else empty end),
             (if [$x.comment, $x.review_comment, $x.review] != [$y.comment, $y.review_comment, $y.review]
              then "PR #\($k): new comment or review" else empty end) ),
         ( ($b.issues | keys) - ($a.issues | keys) | .[] | "issue #\(.) is eligible" ),
@@ -2014,7 +2068,9 @@ digest_reasons() {
 # full pass; false means end the pass, scheduling the next one
 # next_interval_minutes out, which doubles with each idle pass up to
 # --max-interval. A full pass is also due once claim_ttl has passed since the
-# baseline, for what the digest cannot see (a lapsed claim, a reaction, CI).
+# baseline, for what the digest cannot see (a lapsed claim, a reaction). Each
+# delegated PR's head check state is part of the digest, so a CI result on an
+# unchanged head is a change.
 # --record, at the start of a full pass, makes the current state the baseline.
 cmd_watch_digest() {
   [ -n "$STATE" ] || die "watch-digest takes --state <file>" 2
@@ -2259,6 +2315,7 @@ case "$COMMAND" in
   to-draft) cmd_to_draft ;;
   merge) cmd_merge ;;
   checks) cmd_checks ;;
+  rerun) cmd_rerun ;;
   watch-digest) cmd_watch_digest ;;
   cost-note) cmd_cost_note ;;
   cost) cmd_cost ;;

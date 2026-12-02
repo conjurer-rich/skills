@@ -531,6 +531,84 @@ out="$(run pr 22 --land on || true)"
 check "a new head after a reported conflict is Conflicted again" "$out" \
   '.class == "conflicted" and .sync_marker == {"sha": "h22", "current": false}'
 
+# ---------------------------------------------------------------- failing CI
+
+# A draft PR whose head's checks went red was idle, so nothing fixed it until
+# the human noticed. Now it is ci-failing, once per head and --max-ci-fixes
+# times per PR, and a Fix CI marker on the head or a not-this-pr marker for
+# the check leaves it idle.
+ci_comment() {
+  jq --arg b "$1" '. + [{"id": (600 + length), "body": $b, "created_at": "2026-10-02T11:00:00Z", "updated_at": "2026-10-02T11:00:00Z", "user": {"login": "rich"}}]' \
+    "$FAKE_STATE/comments-24.json" > "$FAKE_STATE/comments-24.tmp" && mv "$FAKE_STATE/comments-24.tmp" "$FAKE_STATE/comments-24.json"
+}
+use status
+cp "$FAKE_STATE/check-runs-h21.json" "$FAKE_STATE/check-runs-h24.json"
+out="$(run status --land on || true)"
+check_called "commits/h24/check-runs" "status reads each delegated PR's head checks"
+check "a draft whose head's checks failed is CI failing" "$out" \
+  "$(pr 24) | .class == \"ci-failing\" and .checks.state == \"fail\" and .checks.complete and .checks.red == [\"test\"] and .ci_marker == null and .ci_rounds == 0"
+check "a draft with comments to answer and pending checks still needs review" "$out" "$(pr 20) | .class == \"needs-review\" and .checks.state == \"pending\""
+check "a Ready PR with failing checks stays Ready: Land waits on CI" "$out" "$(pr 21) | .class == \"ready\" and .checks.state == \"fail\""
+out="$(run pr 24 --land on || true)"
+check "pr reports CI failing as status does" "$out" '.class == "ci-failing" and .checks.red == ["test"]'
+printf '%s' "$out" > "$TMP/ci-pr.json"
+jq -n --slurpfile p "$TMP/ci-pr.json" '{worktrees: {keep: [], reclaim: []}, budget: {at_limit: false, open_prs: 1, max_open_prs: 6}, issues: [], pick: null, prs: $p, counts: {}}' > "$TMP/status.json"
+check "next-action sends a CI-failing PR to Watch" "$(run next-action --from "$TMP/status.json" --picks 1)" \
+  '.action == "watch" and (.reasons | index("PR #24 has failing checks")) != null and .finish == [24]'
+
+out="$(DELEGATE_STATUS_POLL=0 run pr 24 --land off || true)"
+check "with land off, a CI-failing PR is CI failing" "$out" '.class == "ci-failing"'
+jq '.draft = false' "$FAKE_STATE/pull-24.json" > "$FAKE_STATE/pull-24.tmp" && mv "$FAKE_STATE/pull-24.tmp" "$FAKE_STATE/pull-24.json"
+check "with land on, a non-draft PR is the human's: failing checks leave it idle" "$(run pr 24 --land on || true)" '.class == "idle" and .checks.state == "fail"'
+check "with land off, a non-draft PR with failing checks is CI failing" "$(run pr 24 --land off || true)" '.class == "ci-failing"'
+jq '.draft = true | .title = "[blocked] PR 24"' "$FAKE_STATE/pull-24.json" > "$FAKE_STATE/pull-24.tmp" && mv "$FAKE_STATE/pull-24.tmp" "$FAKE_STATE/pull-24.json"
+check "a [blocked] PR waits on the human, red or not" "$(run pr 24 --land on || true)" '.class == "idle"'
+jq '.title = "PR 24"' "$FAKE_STATE/pull-24.json" > "$FAKE_STATE/pull-24.tmp" && mv "$FAKE_STATE/pull-24.tmp" "$FAKE_STATE/pull-24.json"
+
+ci_comment 'Re-ran the failed jobs of test. <!-- delegator ci-fix: h24 rerun --> <!-- delegator -->'
+check "a re-run on the head does not stop a red result: it is the new reading" "$(run pr 24 --land on || true)" \
+  '.class == "ci-failing" and .ci_marker == {"sha": "h24", "outcome": "rerun", "current": true} and .ci_rounds == 0'
+ci_comment 'CI fix needs the human. <!-- delegator ci-fix: h24 failed --> <!-- delegator -->'
+check "a failed round on the head leaves it idle, awaiting the human" "$(run pr 24 --land on || true)" \
+  '.class == "idle" and .awaiting_review and .ci_marker == {"sha": "h24", "outcome": "failed", "current": true} and .ci_rounds == 1'
+jq '.head.sha = "h24b"' "$FAKE_STATE/pull-24.json" > "$FAKE_STATE/pull-24.tmp" && mv "$FAKE_STATE/pull-24.tmp" "$FAKE_STATE/pull-24.json"
+cp "$FAKE_STATE/check-runs-h21.json" "$FAKE_STATE/check-runs-h24b.json"
+check "a new red head after a round is CI failing again" "$(run pr 24 --land on || true)" \
+  '.class == "ci-failing" and .ci_marker.current == false and .ci_rounds == 1'
+ci_comment 'Fixed test in h24b. <!-- delegator ci-fix: h23x fixed --> <!-- delegator -->'
+check "after --max-ci-fixes rounds a red head waits on the human" "$(run pr 24 --land on || true)" '.class == "idle" and .ci_rounds == 2'
+check "--max-ci-fixes raises the cap" "$(run pr 24 --land on --max-ci-fixes 3 || true)" '.class == "ci-failing"'
+rc=0; run pr 24 --max-ci-fixes two > /dev/null 2>&1 || rc=$?
+if [ "$rc" -eq 2 ]; then pass "--max-ci-fixes takes a whole number"; else fail "--max-ci-fixes takes a whole number (exit $rc)"; fi
+
+use status
+cp "$FAKE_STATE/check-runs-h21.json" "$FAKE_STATE/check-runs-h24.json"
+ci_comment 'test fails on main too. <!-- delegator not-this-pr: check:test --> <!-- delegator -->'
+check "a check a not-this-pr marker covers leaves the PR idle" "$(run pr 24 --land on || true)" '.class == "idle" and .checks.state == "fail" and .checks.red == []'
+
+use status
+cp "$FAKE_STATE/check-runs-h20.json" "$FAKE_STATE/check-runs-h24.json"
+check "a red check with others pending is not CI failing yet" "$(run pr 24 --land on || true)" '.class == "idle" and (.checks.complete | not)'
+check "no checks reported is not CI failing" "$(run pr 22 --land on || true)" '.checks.state == "none" and .class != "ci-failing"'
+
+use status
+cp "$FAKE_STATE/check-runs-h21.json" "$FAKE_STATE/check-runs-h24.json"
+out="$(run rerun 24 --head h24 || true)"
+check "rerun re-runs each failing Actions run on the head once" "$out" '.result == "rerun" and .runs == [9100]'
+check_called "-X POST repos/acme/widgets/actions/runs/9100/rerun-failed-jobs" "rerun posts to the run's rerun-failed-jobs endpoint"
+: > "$FAKE_STATE/calls.log"
+check "rerun on a head the PR moved past is superseded" "$(run rerun 24 --head h24old || true)" '.result == "superseded" and .runs == []'
+check_not_called "rerun-failed-jobs" "a superseded rerun re-runs nothing"
+check "rerun with nothing red re-runs nothing" "$(run rerun 22 --head h22 || true)" '.result == "nothing"'
+
+use status
+DIGEST="$FAKE_STATE/digest.json"
+run watch-digest --state "$DIGEST" --record > /dev/null || true
+check "the digest records each PR's head check state" "$(cat "$DIGEST")" '.digest.prs["24"].checks == "none" and .digest.prs["21"].checks == "fail"'
+cp "$FAKE_STATE/check-runs-h21.json" "$FAKE_STATE/check-runs-h24.json"
+check "a CI result on an unchanged head is news to the digest" "$(run watch-digest --state "$DIGEST" || true)" \
+  '.changed and .reasons == ["PR #24: checks fail"]'
+
 # ---------------------------------------------------------------- one PR
 
 # Review and Land read one PR: its class, and the bodies of what needs an
@@ -609,6 +687,7 @@ check "the merged PR's title drops the prefix" "$(cat "$FAKE_STATE/pull-21.json"
 # ---------------------------------------------------------------- checks
 
 use status
+cp "$FIXTURES/status/check-runs-passed.json" "$FAKE_STATE/check-runs-h20.json.next"
 out="$(run checks 20 || true)"
 check "checks reports pending runs and statuses on the PR head" "$out" \
   '.item == 20 and .head == "h20" and .state == "pending" and .pending == ["test"] and .failing == [] and .total == 3'
@@ -635,6 +714,7 @@ fi
 # read as green. checks pins the exact head SHA, waits through "no checks
 # yet", and names every failing job with its log tail.
 use status
+cp "$FIXTURES/status/check-runs-passed.json" "$FAKE_STATE/check-runs-h20.json.next"
 out="$(run checks 20 --head h20old || true)"
 check "checks on a head the PR has moved past is superseded" "$out" \
   '.state == "superseded" and .head == "h20old" and .current_head == "h20" and (.complete | not)'
@@ -642,7 +722,7 @@ out="$(DELEGATE_STATUS_POLL=0 run checks 20 --head h20 --wait 60 || true)"
 check "checks --head waits until the exact head's checks complete" "$out" '.state == "pass" and .complete and .head == "h20"'
 out="$(run checks 22 --head h22 || true)"
 check "no checks yet is none and not complete, never pass" "$out" '.state == "none" and (.complete | not)'
-cp "$FIXTURES/status/check-runs-h20.json.next" "$FAKE_STATE/check-runs-h22.json.next"
+cp "$FIXTURES/status/check-runs-passed.json" "$FAKE_STATE/check-runs-h22.json.next"
 : > "$FAKE_STATE/calls.log"
 out="$(DELEGATE_STATUS_POLL=0 run checks 22 --head h22 --wait 60 || true)"
 check "checks --wait keeps waiting while no check has reported" "$out" '.state == "pass" and .complete'
