@@ -2470,6 +2470,157 @@ out="$(run rereview 41 --request)"
 check "a PR with no marked review has no reviewer" "$out" '.reviewer == null and .reviewed_head == null and .open == [] and .requested == false'
 check_not_called "requested_reviewers" "no marked review, no request is written"
 
+# ---------------------------------------------------------------- payloads past one argument
+
+# Linux caps one process argument at 128 KB, so jq must never receive GitHub
+# data as an argument. A REST check run repeats a 2 KB `app` object: a commit
+# with a few dozen runs passed the cap, `checks_json` died with "Argument list
+# too long", and with it status, pr, checks, rerun and watch-digest.
+check_runs() { # count, [pad] -> a check-runs page: run 2 pending, every 20th failing
+  jq -nc --argjson k "$1" --argjson pad "${2:-0}" '
+    {total_count: $k, check_runs: [range(0; $k) | {
+      id: (1000 + .), name: "job-\(.)", head_sha: "h20",
+      status: (if . == 2 then "in_progress" else "completed" end),
+      conclusion: (if . == 2 then null elif . % 20 == 0 then "failure" else "success" end),
+      details_url: "https://github.com/acme/widgets/actions/runs/9200/job/\(.)",
+      html_url: "https://github.com/acme/widgets/runs/\(1000 + .)",
+      output: {title: (if . % 20 == 0 then "boom" else null end), summary: null, text: null, annotations_count: 0}}
+      + if $pad == 0 then {} else {app: {id: 15368, slug: "github-actions", description: ("x" * $pad),
+          permissions: {actions: "write", checks: "write"}, events: ["check_run", "check_suite"]}} end]}'
+}
+# succeeds <label> <command...>: the command exits 0; its stdout is left in $out.
+succeeds() {
+  local label="$1"
+  shift
+  if out="$("$@" 2> "$TMP/stderr")"; then
+    pass "$label"
+  else
+    fail "$label"
+    printf '      stderr: %s\n' "$(head -c 300 "$TMP/stderr")"
+  fi
+}
+
+use status
+check_runs 60 > "$FAKE_STATE/check-runs-h20.json"
+small_checks="$(run checks 20 --head h20 || true)"
+small_status="$(run status --land on || true)"
+small_pr="$(run pr 20 || true)"
+check_runs 60 3000 > "$FAKE_STATE/check-runs-h20.json"
+if [ "$(wc -c < "$FAKE_STATE/check-runs-h20.json")" -gt 131072 ]; then
+  pass "the check-runs fixture exceeds one process argument"
+else
+  fail "the check-runs fixture exceeds one process argument"
+fi
+succeeds "checks exits 0 on a head with 60 check runs" run checks 20 --head h20
+check "checks counts 60 check runs" "$out" '.state == "fail" and .total == 60 and (.failing | length) == 3 and .pending == ["job-2"]'
+if [ "$out" = "$small_checks" ]; then
+  pass "checks reports many large check runs as it does the same runs without their app objects"
+else
+  fail "checks reports many large check runs as it does the same runs without their app objects"
+fi
+succeeds "status exits 0 with a delegated PR whose head has 60 check runs" run status --land on
+check "status reports that PR's checks" "$out" "$(pr 20) | .checks.state == \"fail\" and (.checks.failing | length) == 3"
+if [ "$out" = "$small_status" ]; then
+  pass "status reads many large check runs as it does the same runs without their app objects"
+else
+  fail "status reads many large check runs as it does the same runs without their app objects"
+fi
+succeeds "pr exits 0 on a PR whose head has 60 check runs" run pr 20
+if [ "$out" = "$small_pr" ]; then pass "pr reads many large check runs the same"; else fail "pr reads many large check runs the same"; fi
+succeeds "rerun exits 0 on a head with 60 check runs" run rerun 20 --head h20
+check "rerun re-runs the failing run of 60 check runs" "$out" '.result == "rerun" and .runs == [9200]'
+succeeds "watch-digest exits 0 with a delegated PR whose head has 60 check runs" run watch-digest --state "$TMP/big-digest.json" --record
+check "watch-digest records that PR's check state" "$(cat "$TMP/big-digest.json")" '.digest.prs["20"].checks == "fail"'
+succeeds "next-action exits 0 with a delegated PR whose head has 60 check runs" run next-action --land on
+check "next-action still answers" "$out" '.action == "watch"'
+
+# An issue body may run to 65,536 characters, and quotes, backslashes and
+# control characters grow when escaped: one issue's JSON then passes the cap.
+use status
+status_view='{pick, counts, issues: [.issues[] | del(.cached)]}'
+small_status="$(run status --land on | jq -c "$status_view")"
+small_issue="$(run issue 31 || true)"
+big_bodies() {
+  jq '("\"\\\u0001<&é\t" * 9200) as $pad | '"$1"' |= ((. // "") + "\n\n" + $pad)' "$FAKE_STATE/$2" > "$FAKE_STATE/$2.tmp" \
+    && mv "$FAKE_STATE/$2.tmp" "$FAKE_STATE/$2"
+}
+big_bodies '.[].body' issues.json
+big_bodies '.body' issue-31.json
+if [ "$(jq -c '.[0]' "$FAKE_STATE/issues.json" | wc -c)" -gt 131072 ] \
+  && [ "$(jq '.[0].body | length' "$FAKE_STATE/issues.json")" -le 65536 ]; then
+  pass "the issue fixture has a body within GitHub's limit whose JSON exceeds one process argument"
+else
+  fail "the issue fixture has a body within GitHub's limit whose JSON exceeds one process argument"
+fi
+succeeds "status exits 0 when issue bodies are near GitHub's limit" run status --land on --cache "$TMP/big-cache.json"
+check "Pick still names the first free issue" "$out" '.pick.number == 31'
+if [ "$(printf '%s' "$out" | jq -c "$status_view")" = "$small_status" ]; then
+  pass "status classifies issues with very large bodies as it does short ones"
+else
+  fail "status classifies issues with very large bodies as it does short ones"
+fi
+succeeds "status exits 0 again, reading the Pick skip cache" run status --land on --cache "$TMP/big-cache.json"
+check "the second pass used the cache" "$out" 'any(.issues[]; .cached == true)'
+if [ "$(printf '%s' "$out" | jq -c "$status_view")" = "$small_status" ]; then
+  pass "a cached pass classifies issues with very large bodies the same"
+else
+  fail "a cached pass classifies issues with very large bodies the same"
+fi
+succeeds "issue exits 0 on a body near GitHub's limit" run issue 31
+if [ "$out" = "$small_issue" ]; then pass "issue classifies a very large body the same"; else fail "issue classifies a very large body the same"; fi
+succeeds "next-action exits 0 when issue bodies are near GitHub's limit" run next-action --land on --picks 3
+check "next-action still picks" "$out" '.picks[0].number == 31'
+succeeds "watch-digest exits 0 when issue bodies are near GitHub's limit" run watch-digest --state "$TMP/big-digest-2.json" --record
+
+# The lists that grow with the repository: every open PR is read for the
+# budget, and 900 of them pass the cap once normalised.
+use status
+small_status="$(run status --land on --sync-labels | jq -c '{issues, prs, pick, labels_synced, worktrees}')"
+small_budget="$(run budget | jq -c '.budget | del(.open_prs)')"
+jq '. + [range(1000; 1900) | {number: ., title: "Somebody else'"'"'s PR \(.)", state: "open", draft: false, merged_at: null,
+      head: {ref: "feature/a-long-branch-name-for-pull-request-\(.)", sha: "s\(.)"}, user: {login: "someone-else"},
+      created_at: "2026-09-25T09:00:00Z", updated_at: "2026-09-25T09:00:00Z", labels: [],
+      html_url: "https://github.com/acme/widgets/pull/\(.)"}]' "$FAKE_STATE/prs.json" > "$FAKE_STATE/prs.tmp"
+mv "$FAKE_STATE/prs.tmp" "$FAKE_STATE/prs.json"
+succeeds "status exits 0 with 900 more open PRs" run status --land on --sync-labels
+if [ "$(printf '%s' "$out" | jq -c '{issues, prs, pick, labels_synced, worktrees}')" = "$small_status" ]; then
+  pass "status with 900 more open PRs classifies the same issues and PRs"
+else
+  fail "status with 900 more open PRs classifies the same issues and PRs"
+fi
+succeeds "budget exits 0 with 900 more open PRs" run budget
+if [ "$(printf '%s' "$out" | jq -c '.budget | del(.open_prs)')" = "$small_budget" ]; then
+  pass "budget with 900 more open PRs differs only in its open PR count"
+else
+  fail "budget with 900 more open PRs differs only in its open PR count"
+fi
+succeeds "unassigned exits 0 with 900 more open PRs" run unassigned
+succeeds "ticket set exits 0 with 900 more open PRs" run ticket set 31 --chain c1
+check "the ticket is set" "$out" '.result == "set"'
+
+# The guard: jq takes only named scalars as --argjson; everything else is
+# read from a file (--slurpfile) or stdin.
+SCRIPTS="$REPO_ROOT/skills/delivery/delegating-github-issues/scripts"
+if python3 "$REPO_ROOT/scripts/check-argjson.py" "$SCRIPTS/delegate-status" "$SCRIPTS/delegate-fire" "$SCRIPTS/delegate-loop" > "$TMP/guard.out" 2>&1; then
+  pass "no --argjson in the delegate scripts carries unbounded data"
+else
+  fail "no --argjson in the delegate scripts carries unbounded data"
+  head -n 20 "$TMP/guard.out" | sed 's/^/      /'
+fi
+cat > "$TMP/argjson-bad" <<'SH'
+runs="$(gh api repos/o/r/commits/abc/check-runs)"
+jq -nc --argjson n "$n" --argjson runs "$runs" '$runs'
+jq -nc --argjson pr "$(gh api repos/o/r/pulls/1)" '$pr'
+SH
+if python3 "$REPO_ROOT/scripts/check-argjson.py" "$TMP/argjson-bad" > "$TMP/guard.out" 2>&1; then
+  fail "the guard refuses an --argjson that carries API data"
+elif grep -q 'argjson-bad:2: .*\$runs' "$TMP/guard.out" && grep -q 'argjson-bad:3: ' "$TMP/guard.out" && [ "$(wc -l < "$TMP/guard.out")" -le 4 ]; then
+  pass "the guard refuses an --argjson that carries API data"
+else
+  fail "the guard refuses an --argjson that carries API data"
+  sed 's/^/      /' "$TMP/guard.out"
+fi
+
 echo ""
 
 if [ "$FAILURES" -gt 0 ]; then

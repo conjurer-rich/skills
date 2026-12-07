@@ -349,7 +349,8 @@ session_of() {
 }
 
 if [ "$WEEKDAYS_ONLY" -eq 1 ] && [ "$FORCE" -eq 0 ]; then
-  day="$(jq -nr --argjson n "${DELEGATE_STATUS_NOW:-$(date +%s)}" '$n | strftime("%u")')"
+  now="${DELEGATE_STATUS_NOW:-$(date +%s)}"
+  day="$(jq -nr --argjson now "$now" '$now | strftime("%u")')"
   if [ "$day" -gt 5 ]; then
     report false "weekend (weekdays_only is on)"
     exit 0

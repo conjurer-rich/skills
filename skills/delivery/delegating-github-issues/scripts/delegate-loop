@@ -279,7 +279,7 @@ count_pass() {
 # One iteration. Returns 0 for an idle check or a pass that succeeded, 1 for a
 # failure, and sets NEXT_SLEEP.
 iterate() {
-  local gate action reasons stamp scratch out start code usage ticket_args=() after
+  local gate action reasons stamp scratch out start code seconds usage ticket_args=() after
   NEXT_SLEEP="$IDLE"
   TICKET="$(read_ticket)"
   [ -z "$TICKET" ] || renew_ticket
@@ -312,7 +312,7 @@ iterate() {
   scratch="$STATE_DIR/passes/$stamp-$action"
   mkdir -p "$scratch" "$WORKTREES"
   out="$scratch/output.log"
-  jq -n --argjson t "${TICKET:-null}" '{ticket: $t}' > "$scratch/run-state.json"
+  printf '%s' "${TICKET:-null}" | jq '{ticket: .}' > "$scratch/run-state.json"
   agent_args
   log "$action: $reasons; running $AGENT (log: $out)"
   start="$(date +%s)"
@@ -325,9 +325,10 @@ iterate() {
     write_ticket "$after"
   fi
   usage="$(usage_of "$out")"
-  jq -nc --arg at "$stamp" --arg agent "$AGENT" --arg action "$action" --argjson code "$code" \
-    --argjson seconds $(($(date +%s) - start)) --argjson usage "$usage" \
-    '{at: $at, agent: $agent, action: $action, exit: $code, seconds: $seconds, usage: $usage}' >> "$USAGE_LOG"
+  seconds=$(($(date +%s) - start))
+  printf '%s' "$usage" | jq -c --arg at "$stamp" --arg agent "$AGENT" --arg action "$action" --argjson code "$code" \
+    --argjson seconds "$seconds" \
+    '{at: $at, agent: $agent, action: $action, exit: $code, seconds: $seconds, usage: .}' >> "$USAGE_LOG"
   NEXT_SLEEP="$PAUSE"
   if [ "$code" -ne 0 ]; then
     log "$AGENT exited $code; last lines: $(tail -n 3 "$out" | tr '\n' ' ')"
