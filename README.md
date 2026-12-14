@@ -43,6 +43,34 @@ run in Codex:
 `scripts/check-portability.py` keeps portable and degrades skills free of
 Claude Code tool names and `~/.claude` paths.
 
+### One skill on its own
+
+You don't need the whole plugin to use a skill. A skill whose folder stands
+alone, such as `agent-readiness`, installs by itself with the
+[`skills`](https://github.com/vercel-labs/skills) CLI (needs Node):
+
+```sh
+npx skills add conjurer-rich/skills --skill agent-readiness -g -a claude-code -a codex
+```
+
+`-g` installs it for you (`~/.claude/skills/` and Codex's equivalent), so
+running it against a client's repository adds nothing to their tree. Use `-p`
+in place of `-g` only when the client's team wants the skill committed to
+their repository; that writes `.claude/skills/`, `.agents/skills/` and a
+`skills-lock.json` there. `npx skills update agent-readiness` and
+`npx skills remove agent-readiness` keep it current or take it away.
+
+Without Node, copy the folder straight from GitHub:
+
+```sh
+mkdir -p ~/.claude/skills
+curl -fsSL https://codeload.github.com/conjurer-rich/skills/tar.gz/refs/heads/main \
+  | tar -xz --strip-components=3 -C ~/.claude/skills --wildcards '*/skills/delivery/agent-readiness'
+```
+
+The skill then loads as `agent-readiness`, not `craft:agent-readiness`. Don't
+install a skill this way alongside the full plugin, or it loads twice.
+
 ### Global instructions
 
 The plugin cannot write your global `CLAUDE.md`, so a short script does. From a
