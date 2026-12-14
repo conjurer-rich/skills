@@ -1,6 +1,6 @@
 ---
 name: bff-entry-points
-description: "Design and protect browser-facing BFF and backend HTTP entry points: an explicit public/protected access classification for every production route, a composition-prepared endpoint registrar that installs session, Origin, Fetch Metadata, CSRF, and content-type policy by construction, provider-free authorization inside the application, protected SSE and WebSocket registration, browser session coordination, and automated enforcement gates. Use when adding or reviewing HTTP endpoints, when a tenant or customer can see another's data through a route or any authorization bug is reported on an endpoint, authentication middleware, session cookies, CSRF or Origin policy, realtime streams, login/logout flows, or auditing which routes are public. For physical BFF route layout use structure-codebase; for REST semantics, pagination, and versioning use api-design; for OAuth/OIDC protocol flows use secure-oauth-oidc; for ports-and-adapters implementation use hexagonal-architecture."
+description: "Design and protect browser-facing BFF and backend HTTP entry points: a public/protected classification for every route, a registrar that installs session, Origin, CSRF and content-type policy by construction, and enforcement gates. Use when adding or reviewing HTTP endpoints, auth middleware, session cookies, CSRF, SSE or WebSocket streams, login/logout, or when one tenant can see another's data through a route. For REST semantics use api-design; for OAuth/OIDC use secure-oauth-oidc."
 ---
 
 # BFF Entry Points

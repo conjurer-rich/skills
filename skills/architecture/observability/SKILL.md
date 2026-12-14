@@ -1,6 +1,6 @@
 ---
 name: observability
-description: Observability as an engineering discipline — wide events / canonical log lines, OpenTelemetry instrumentation (traces, metrics, context propagation, sampling, Collector), SLIs/SLOs/error budgets, symptom-based alerting with burn rates, telemetry hygiene, and testing instrumentation as behavior. Use when calls between services cannot be correlated, another team cannot line their side of a call up with ours or find the request it came from, a request or trace id has to cross a service hop, a failure cannot be debugged from the logs, or when instrumenting a service, designing SLOs or alerts, choosing what to log/trace/measure, investigating production unknowns, or reviewing telemetry cost and cardinality. For log transport and shape (stdout, JSON, levels, timestamps) see twelve-factor; for CI failure diagnosis see ci-debugging; for where instrumentation lives in ports-and-adapters codebases see hexagonal-architecture; for HTTP error response shape see api-design.
+description: "Observability as an engineering discipline: wide events, OpenTelemetry traces and metrics, context propagation, SLOs and burn-rate alerting, telemetry cost. Use when calls between services cannot be correlated, a request or trace id must cross a service hop, a failure cannot be debugged from the logs, or when instrumenting a service or designing SLOs and alerts. For log transport and shape see twelve-factor; for CI failures see ci-debugging."
 ---
 
 # Observability
