@@ -4,7 +4,6 @@ import json
 from datetime import UTC, datetime
 
 import pytest
-
 from ticket_desk.app import App, Deps, create_app
 from ticket_desk.tickets import Priority, Status, Ticket
 from ticket_desk.web import Request
@@ -13,9 +12,7 @@ NOW = datetime(2026, 3, 2, 9, 30, tzinfo=UTC)
 
 
 def make_app() -> App:
-    tickets = [
-        Ticket(f"t-{n}", "Printer on fire", Priority.NORMAL, Status.OPEN, NOW) for n in (1, 2)
-    ]
+    tickets = [Ticket(f"t-{n}", "Printer on fire", Priority.NORMAL, Status.OPEN, NOW) for n in (1, 2)]
     return create_app(Deps(now=lambda: NOW, new_id=lambda: "t-new"), tickets)
 
 

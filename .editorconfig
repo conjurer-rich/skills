@@ -1,0 +1,20 @@
+# Editor defaults. Shell formatting is checked by shfmt in test/lint.sh
+# (-i 2 -ci -sr -bn); Python formatting by ruff (ruff.toml).
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.{sh,bash}]
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml}]
+indent_style = space
+indent_size = 2

@@ -45,7 +45,7 @@ trap 'rm -rf "$work"' EXIT
 
 # Git Bash without developer mode cannot make symlinks; `ln -s` copies there.
 SYMLINKS=false
-if ln -s "$work" "$work/probe" 2>/dev/null && [ -L "$work/probe" ]; then SYMLINKS=true; fi
+if ln -s "$work" "$work/probe" 2> /dev/null && [ -L "$work/probe" ]; then SYMLINKS=true; fi
 
 installed() { # target - a link where the system can make one, else a copy
   if [ "$SYMLINKS" = true ]; then links_to "$1" "$SOURCE"; else is_copy_of "$1" "$SOURCE"; fi

@@ -8,7 +8,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "pnpm install --frozen-lockfile --silent || true"
+            "command": "pnpm install --frozen-lockfile --silent || true; python3 -m pip install --quiet --requirement requirements-lint.txt > /dev/null 2>&1 || true"
           }
         ]
       }

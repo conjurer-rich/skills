@@ -22,7 +22,9 @@ UPSTREAM = re.compile(r"https://github\.com/(?!conjurer-rich/|citypaul/)[\w.-]+/
 
 def main():
     problems = []
-    rel = lambda p: p.relative_to(ROOT).as_posix()
+
+    def rel(p):
+        return p.relative_to(ROOT).as_posix()
 
     if "Copyright (c) 2024 Paul Hammond" not in (ROOT / "LICENSE").read_text(encoding="utf-8"):
         problems.append("LICENSE: Paul Hammond's copyright notice is missing")
@@ -36,9 +38,7 @@ def main():
     # Shipped and shelved content only: eval and test fixtures carry stand-in
     # licences that are test data, not material this repository redistributes.
     content = [ROOT / d for d in ("skills", "shelf", "agents", "commands", "hooks", "scripts")]
-    notices = sorted(
-        p for base in content for name in ("LICENSE", "NOTICE") for p in base.glob(f"**/{name}")
-    )
+    notices = sorted(p for base in content for name in ("LICENSE", "NOTICE") for p in base.glob(f"**/{name}"))
     for notice in notices:
         if rel(notice) not in linked:
             problems.append(f"{rel(notice)}: no row in ACKNOWLEDGEMENTS.md")
@@ -50,7 +50,10 @@ def main():
             continue
         if (skill / "LICENSE").exists() or (skill / "NOTICE").exists() or IDEAS_ONLY in text:
             continue
-        problems.append(f"{rel(notes)}: names an upstream repository but its skill has no LICENSE or NOTICE and it does not say \"{IDEAS_ONLY}\"")
+        problems.append(
+            f"{rel(notes)}: names an upstream repository but its skill has no LICENSE or NOTICE "
+            f'and it does not say "{IDEAS_ONLY}"'
+        )
 
     for problem in problems:
         print(problem)

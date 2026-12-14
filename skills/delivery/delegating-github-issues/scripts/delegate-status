@@ -203,63 +203,173 @@ POSITIONAL=()
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --repo) REPO="${2:-}"; shift 2 ;;
-    --session) SESSION="${2:-}"; shift 2 ;;
-    --label) LABEL="${2:-}"; shift 2 ;;
-    --rank-labels) RANK_LABELS="${2:-}"; shift 2 ;;
-    --prefix) PREFIX="${2:-}"; shift 2 ;;
-    --progress-label) PROGRESS_LABEL="${2:-}"; shift 2 ;;
-    --answer-label) ANSWER_LABEL="${2:-}"; shift 2 ;;
-    --blocked-label) BLOCKED_LABEL="${2:-}"; shift 2 ;;
-    --review-label) REVIEW_LABEL="${2:-}"; shift 2 ;;
-    --addressed) ADDRESSED="${2:-}"; shift 2 ;;
-    --sync-labels) SYNC_LABELS=1; shift ;;
-    --claim-ttl) CLAIM_TTL="${2:-}"; shift 2 ;;
-    --max-worktrees) MAX_WORKTREES="${2:-}"; shift 2 ;;
-    --max-open-prs) MAX_OPEN_PRS="${2:-}"; shift 2 ;;
-    --max-chains) MAX_CHAINS="${2:-}"; shift 2 ;;
-    --lease-label) LEASE_LABEL="${2:-}"; shift 2 ;;
-    --lease-issue) LEASE_ISSUE="${2:-}"; shift 2 ;;
-    --to) TO="${2:-}"; shift 2 ;;
-    --land) LAND="${2:-}"; shift 2 ;;
-    --cache) CACHE="${2:-}"; shift 2 ;;
-    --reason) REASON="${2:-}"; shift 2 ;;
-    --delete) DELETE=1; shift ;;
-    --body-file) BODY_FILE="${2:-}"; shift 2 ;;
-    --title) TITLE="${2:-}"; shift 2 ;;
-    --head) HEAD="${2:-}"; shift 2 ;;
-    --base) BASE="${2:-}"; shift 2 ;;
-    --draft) DRAFT=1; shift ;;
-    --sha) SHA="${2:-}"; shift 2 ;;
-    --wait) WAIT="${2:-}"; shift 2 ;;
-    --limit) LIMIT="${2:-}"; shift 2 ;;
-    --labels) LABELS="${2:-}"; shift 2 ;;
-    --every) EVERY="${2:-}"; shift 2 ;;
-    --ref) REF="${2:-}"; shift 2 ;;
-    --state) STATE="${2:-}"; shift 2 ;;
-    --record) RECORD=1; shift ;;
-    --interval) INTERVAL="${2:-}"; shift 2 ;;
-    --max-interval) MAX_INTERVAL="${2:-}"; shift 2 ;;
-    --tool-calls) TOOL_CALLS="${2:-}"; shift 2 ;;
-    --handoff) HANDOFF=1; shift ;;
-    --request) REQUEST=1; shift ;;
-    --answer-review-requests) ANSWER_RR="${2:-}"; shift 2 ;;
-    --fail-fast) FAIL_FAST=1; shift ;;
-    --table) TABLE=1; shift ;;
-    --settings) SETTINGS_FILE="${2:-}"; shift 2 ;;
-    --max-ci-fixes) MAX_CI_FIXES="${2:-}"; shift 2 ;;
-    --prs-only) PRS_ONLY=1; shift ;;
-    --from) FROM="${2:-}"; shift 2 ;;
-    --chain) CHAIN="${2:-}"; shift 2 ;;
-    --ticket) TICKET="${2:-}"; shift 2 ;;
-    --pr) PR="${2:-}"; shift 2 ;;
-    --ticket-ttl) TICKET_TTL="${2:-}"; shift 2 ;;
-    --picks) PICKS="${2:-}"; shift 2 ;;
-    --assignee-routing) ROUTING="${2:-}"; shift 2 ;;
-    --as-assigned) AS_ASSIGNED="${2:-}"; shift 2 ;;
-    -h|--help) usage ;;
+    --repo)
+      REPO="${2:-}"; shift 2
+      ;;
+    --session)
+      SESSION="${2:-}"; shift 2
+      ;;
+    --label)
+      LABEL="${2:-}"; shift 2
+      ;;
+    --rank-labels)
+      RANK_LABELS="${2:-}"; shift 2
+      ;;
+    --prefix)
+      PREFIX="${2:-}"; shift 2
+      ;;
+    --progress-label)
+      PROGRESS_LABEL="${2:-}"; shift 2
+      ;;
+    --answer-label)
+      ANSWER_LABEL="${2:-}"; shift 2
+      ;;
+    --blocked-label)
+      BLOCKED_LABEL="${2:-}"; shift 2
+      ;;
+    --review-label)
+      REVIEW_LABEL="${2:-}"; shift 2
+      ;;
+    --addressed)
+      ADDRESSED="${2:-}"; shift 2
+      ;;
+    --sync-labels)
+      SYNC_LABELS=1; shift
+      ;;
+    --claim-ttl)
+      CLAIM_TTL="${2:-}"; shift 2
+      ;;
+    --max-worktrees)
+      MAX_WORKTREES="${2:-}"; shift 2
+      ;;
+    --max-open-prs)
+      MAX_OPEN_PRS="${2:-}"; shift 2
+      ;;
+    --max-chains)
+      MAX_CHAINS="${2:-}"; shift 2
+      ;;
+    --lease-label)
+      LEASE_LABEL="${2:-}"; shift 2
+      ;;
+    --lease-issue)
+      LEASE_ISSUE="${2:-}"; shift 2
+      ;;
+    --to)
+      TO="${2:-}"; shift 2
+      ;;
+    --land)
+      LAND="${2:-}"; shift 2
+      ;;
+    --cache)
+      CACHE="${2:-}"; shift 2
+      ;;
+    --reason)
+      REASON="${2:-}"; shift 2
+      ;;
+    --delete)
+      DELETE=1; shift
+      ;;
+    --body-file)
+      BODY_FILE="${2:-}"; shift 2
+      ;;
+    --title)
+      TITLE="${2:-}"; shift 2
+      ;;
+    --head)
+      HEAD="${2:-}"; shift 2
+      ;;
+    --base)
+      BASE="${2:-}"; shift 2
+      ;;
+    --draft)
+      DRAFT=1; shift
+      ;;
+    --sha)
+      SHA="${2:-}"; shift 2
+      ;;
+    --wait)
+      WAIT="${2:-}"; shift 2
+      ;;
+    --limit)
+      LIMIT="${2:-}"; shift 2
+      ;;
+    --labels)
+      LABELS="${2:-}"; shift 2
+      ;;
+    --every)
+      EVERY="${2:-}"; shift 2
+      ;;
+    --ref)
+      REF="${2:-}"; shift 2
+      ;;
+    --state)
+      STATE="${2:-}"; shift 2
+      ;;
+    --record)
+      RECORD=1; shift
+      ;;
+    --interval)
+      INTERVAL="${2:-}"; shift 2
+      ;;
+    --max-interval)
+      MAX_INTERVAL="${2:-}"; shift 2
+      ;;
+    --tool-calls)
+      TOOL_CALLS="${2:-}"; shift 2
+      ;;
+    --handoff)
+      HANDOFF=1; shift
+      ;;
+    --request)
+      REQUEST=1; shift
+      ;;
+    --answer-review-requests)
+      ANSWER_RR="${2:-}"; shift 2
+      ;;
+    --fail-fast)
+      FAIL_FAST=1; shift
+      ;;
+    --table)
+      TABLE=1; shift
+      ;;
+    --settings)
+      SETTINGS_FILE="${2:-}"; shift 2
+      ;;
+    --max-ci-fixes)
+      MAX_CI_FIXES="${2:-}"; shift 2
+      ;;
+    --prs-only)
+      PRS_ONLY=1; shift
+      ;;
+    --from)
+      FROM="${2:-}"; shift 2
+      ;;
+    --chain)
+      CHAIN="${2:-}"; shift 2
+      ;;
+    --ticket)
+      TICKET="${2:-}"; shift 2
+      ;;
+    --pr)
+      PR="${2:-}"; shift 2
+      ;;
+    --ticket-ttl)
+      TICKET_TTL="${2:-}"; shift 2
+      ;;
+    --picks)
+      PICKS="${2:-}"; shift 2
+      ;;
+    --assignee-routing)
+      ROUTING="${2:-}"; shift 2
+      ;;
+    --as-assigned)
+      AS_ASSIGNED="${2:-}"; shift 2
+      ;;
+    -h | --help) usage ;;
     --*) die "unknown option $1" 2 ;;
-    *) POSITIONAL+=("$1"); shift ;;
+    *)
+      POSITIONAL+=("$1"); shift
+      ;;
   esac
 done
 
@@ -273,13 +383,13 @@ esac
 [ -n "$MAX_CI_FIXES" ] || die "--max-ci-fixes takes a whole number" 2
 CHAIN="${CHAIN:-$SESSION}"
 case "$CHAIN" in *[!0-9A-Za-z._-]*) die "--chain takes letters, digits, ., _ and -" 2 ;; esac
-case "$LAND" in on|off) ;; *) die "--land takes on or off" 2 ;; esac
+case "$LAND" in on | off) ;; *) die "--land takes on or off" 2 ;; esac
 case "$ANSWER_RR" in
   blocking) RR_ALL=false ;;
   all) RR_ALL=true ;;
   *) die "--answer-review-requests takes blocking or all" 2 ;;
 esac
-case "$ROUTING" in off|on|strict) ;; *) die "--assignee-routing takes off, on or strict" 2 ;; esac
+case "$ROUTING" in off | on | strict) ;; *) die "--assignee-routing takes off, on or strict" 2 ;; esac
 case "$AS_ASSIGNED" in *[!0-9,]*) die "--as-assigned takes issue numbers, comma-separated" 2 ;; esac
 
 NOW="${DELEGATE_STATUS_NOW:-$(date +%s)}"
@@ -435,7 +545,6 @@ def routing_skip($routing; $login; $as):
       else null end end;
 '
 
-
 gh_json() {
   gh "$@" || die "gh $* failed"
 }
@@ -463,8 +572,14 @@ list_of() {
   local path="$1" sep="?" per=100 page=1 dir f
   case "$path" in *\?*) sep="&" ;; esac
   case "$path" in
-    *[?\&]per_page=*) per="${path#*per_page=}"; per="${per%%&*}" ;;
-    *) path="$path${sep}per_page=$per"; sep="&" ;;
+    *[?\&]per_page=*)
+      per="${path#*per_page=}"
+      per="${per%%&*}"
+      ;;
+    *)
+      path="$path${sep}per_page=$per"
+      sep="&"
+      ;;
   esac
   dir="$(mktemp -d "$JSON_DIR/list.XXXXXX")"
   while :; do
@@ -530,7 +645,7 @@ need_args() {
   [ "${#POSITIONAL[@]}" -ge "$1" ] || usage
   local a
   for a in "${POSITIONAL[@]:1}"; do
-    case "$a" in *[!0-9]*|'') die "$COMMAND takes numbers, got '$a'" 2 ;; esac
+    case "$a" in *[!0-9]* | '') die "$COMMAND takes numbers, got '$a'" 2 ;; esac
   done
 }
 
@@ -776,7 +891,7 @@ cmd_release() {
   esac
   body="$(printf '%s' "$comment" | jq -r '.body // ""')"
   case "$body" in
-    *"<!-- delegator claim: $SESSION -->"*|*"<!-- delegator claim-released: $SESSION -->"*) ;;
+    *"<!-- delegator claim: $SESSION -->"* | *"<!-- delegator claim-released: $SESSION -->"*) ;;
     *) die "comment $id is not a claim of session $SESSION; refusing to touch it" 3 ;;
   esac
   # A lapsed claim's session releasing after another session won the item
@@ -969,14 +1084,16 @@ cmd_lease() {
   fi
   need_session
   case "$action" in
-    take) lease_take; return ;;
-    renew|heartbeat|release|hand) ;;
+    take)
+      lease_take; return
+      ;;
+    renew | heartbeat | release | hand) ;;
     *) usage ;;
   esac
-  case "$id" in *[!0-9]*|'') die "lease $action takes the slot's claim id" 2 ;; esac
+  case "$id" in *[!0-9]* | '') die "lease $action takes the slot's claim id" 2 ;; esac
   if [ "$action" = hand ]; then
     case "$TO" in
-      ''|*[!0-9A-Za-z_-]*) die "lease hand takes --to <successor session>, of letters, digits, _ and -" 2 ;;
+      '' | *[!0-9A-Za-z_-]*) die "lease hand takes --to <successor session>, of letters, digits, _ and -" 2 ;;
     esac
   fi
   local n
@@ -1121,10 +1238,10 @@ ticket_release() {
 cmd_ticket() {
   need_session
   local action="${POSITIONAL[1]:-}" n="${POSITIONAL[2]:-}" id="${POSITIONAL[3]:-}" state
-  case "$action" in set|renew|heartbeat|release) ;; *) usage ;; esac
-  case "$n" in *[!0-9]*|'') die "ticket $action takes the issue number" 2 ;; esac
+  case "$action" in set | renew | heartbeat | release) ;; *) usage ;; esac
+  case "$n" in *[!0-9]* | '') die "ticket $action takes the issue number" 2 ;; esac
   if [ "$action" != set ]; then
-    case "$id" in *[!0-9]*|'') die "ticket $action takes the marker's comment id" 2 ;; esac
+    case "$id" in *[!0-9]* | '') die "ticket $action takes the marker's comment id" 2 ;; esac
   fi
   case "$action" in
     set) ticket_set "$n" ;;
@@ -1134,7 +1251,8 @@ cmd_ticket() {
       if [ "$(printf '%s' "$state" | jq -r .result)" != renewed ]; then
         printf 'delegate-status: the ticket on #%s is gone; drop it\n' "$n" >&2
         exit 4
-      fi ;;
+      fi
+      ;;
     heartbeat) heartbeat_loop "$n" "$id" '.' "ticket on #$n" ticket_renew_json "$TICKET_TTL" ;;
     release) ticket_release "$n" "$id" ;;
   esac
@@ -1231,7 +1349,8 @@ worktrees_json() {
           reason="uncommitted"
         elif [ "$rev" != "$head" ]; then
           reason="unpushed"
-        fi ;;
+        fi
+        ;;
       *) reason="pr-$(printf '%s' "$state" | tr '[:upper:]' '[:lower:]')" ;;
     esac
     if [ -z "$reason" ]; then
@@ -1277,7 +1396,7 @@ blockers_of() {
         seen="$(printf '%s' "$GH_OUT" | jq -c --arg p "repos/$REPO/issues/$ref" '{ref: .number, path: $p, open: (.state == "open"), updatedAt: .updated_at}')"
       else
         # A reference to an issue that does not exist blocks nothing.
-        case "$GH_ERR" in *404*|*410*) seen=false ;; *) die "reading blocker #$ref of #$n failed: $GH_ERR" ;; esac
+        case "$GH_ERR" in *404* | *410*) seen=false ;; *) die "reading blocker #$ref of #$n failed: $GH_ERR" ;; esac
       fi
       BLOCKER_SEEN="$(printf '%s' "$BLOCKER_SEEN" | jq -c --arg r "$ref" --slurpfile b "$(json_file "$seen")" '.[$r] = $b[0]')"
     fi
@@ -1384,10 +1503,10 @@ pr_json() {
   timeline="$(list_of "repos/$REPO/issues/$number/timeline?per_page=100" \
     | jq -c '[.[] | select(.event == "ready_for_review" or .event == "committed") | .event]')"
   result="$(jq -nc --slurpfile p "$(json_file "$pr")" --slurpfile c "$(json_file "$comments")" --slurpfile w "$(json_file "$(winner_of "$comments")")" \
-      --slurpfile t "$(json_file "$threads")" --slurpfile rc "$(json_file "$review_comments")" \
-      --slurpfile rv "$(json_file "$reviews")" --slurpfile tl "$(json_file "$timeline")" --slurpfile ck "$(json_file "$checks")" \
-      --arg s "$SESSION" --arg pl "$PROGRESS_LABEL" --arg land "$LAND" --argjson rr_all "$RR_ALL" \
-      --argjson max_ci "$MAX_CI_FIXES" "$JQ_DEFS"'
+    --slurpfile t "$(json_file "$threads")" --slurpfile rc "$(json_file "$review_comments")" \
+    --slurpfile rv "$(json_file "$reviews")" --slurpfile tl "$(json_file "$timeline")" --slurpfile ck "$(json_file "$checks")" \
+    --arg s "$SESSION" --arg pl "$PROGRESS_LABEL" --arg land "$LAND" --argjson rr_all "$RR_ALL" \
+    --argjson max_ci "$MAX_CI_FIXES" "$JQ_DEFS"'
       $p[0] as $p | $c[0] as $c | $t[0] as $t | $rc[0] as $rc | $rv[0] as $rv | $tl[0] as $tl
       | $w[0] as $w | $ck[0] as $ck
       | ($rc | map({key: (.id | tostring), value: .}) | from_entries) as $by_id
@@ -1652,8 +1771,8 @@ SYNCED="{}"
 sync_labels() {
   local issues="$1" results="$2" prs="$3" pr_results="$4" ops op n name created=" "
   ops="$(jq -nc --slurpfile i "$(json_file "$issues")" --slurpfile r "$(json_file "$results")" \
-      --slurpfile p "$(json_file "$prs")" --slurpfile pr "$(json_file "$pr_results")" \
-      --arg a "$ANSWER_LABEL" --arg bl "$BLOCKED_LABEL" --arg rl "$REVIEW_LABEL" '
+    --slurpfile p "$(json_file "$prs")" --slurpfile pr "$(json_file "$pr_results")" \
+    --arg a "$ANSWER_LABEL" --arg bl "$BLOCKED_LABEL" --arg rl "$REVIEW_LABEL" '
     $i[0] as $i | $r[0] as $r | $p[0] as $p | $pr[0] as $pr
     | ($i + $p | map({key: (.number | tostring), value: [.labels[].name]}) | from_entries) as $has
     | [ ( $r[] | select(.state != "claimed" and .state != "assigned" and .state != "unassigned") | .number as $n | ($has[$n | tostring] // []) as $l
@@ -1675,7 +1794,8 @@ sync_labels() {
             "$REVIEW_LABEL") ensure_label "$name" 0E8A16 "A delegated PR is ready for your review" ;;
             *) ensure_label "$name" 5319E7 "Waiting on an open issue or PR" ;;
           esac
-          created="$created$name " ;;
+          created="$created$name "
+          ;;
       esac
       gh_json api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=$name" > /dev/null
     else
@@ -2011,13 +2131,14 @@ cmd_config() {
       }' "$file" | jq -Rsc 'split("\n") | map(select(length > 0) | split("\t") | {key: .[0], value: .[1]}) | from_entries')"
   ttl="$(printf '%s' "$params" | jq -r '.claim_ttl // ""')"
   if [ -n "$ttl" ]; then
-    n="${ttl%% *}"; unit="${ttl#* }"
+    n="${ttl%% *}"
+    unit="${ttl#* }"
     [ "$unit" = "$ttl" ] && unit=seconds
-    case "$n" in ''|*[!0-9]*) die "claim_ttl in $file is not a duration: $ttl" 2 ;; esac
+    case "$n" in '' | *[!0-9]*) die "claim_ttl in $file is not a duration: $ttl" 2 ;; esac
     case "$unit" in
-      minute|minutes) ttl=$((n * 60)) ;;
-      hour|hours) ttl=$((n * 3600)) ;;
-      second|seconds) ttl="$n" ;;
+      minute | minutes) ttl=$((n * 60)) ;;
+      hour | hours) ttl=$((n * 3600)) ;;
+      second | seconds) ttl="$n" ;;
       *) die "claim_ttl in $file is not a duration: $ttl" 2 ;;
     esac
   fi
@@ -2103,7 +2224,11 @@ digest_json() {
     [ -n "$n" ] || continue
     pull="$(gh_json api "repos/$REPO/pulls/$n")"
     ci="$(checks_json "$n" "$(printf '%s' "$pull" | jq -r '.head.sha')" | jq -r '.state')"
-    marks="$( { comments_of "$n"; list_of "repos/$REPO/pulls/$n/comments?per_page=100"; list_of "repos/$REPO/pulls/$n/reviews?per_page=100"; } \
+    marks="$({
+      comments_of "$n"
+      list_of "repos/$REPO/pulls/$n/comments?per_page=100"
+      list_of "repos/$REPO/pulls/$n/reviews?per_page=100"
+    } \
       | jq -sc --argjson all "$RR_ALL" "$JQ_DEFS"'
         def plain: {id, body, login: (.user.login // ""), type: (.user.type // "")} | needs_answer;
         [.[2][] | select(rr_marked) | .id] as $ids
@@ -2306,7 +2431,7 @@ cmd_assignees() {
 # so a caller sees whether anyone else was assigned meanwhile.
 cmd_assign() {
   need_args 2
-  case "$TO" in ''|*[!0-9A-Za-z-]*) die "assign takes --to <login>" 2 ;; esac
+  case "$TO" in '' | *[!0-9A-Za-z-]*) die "assign takes --to <login>" 2 ;; esac
   gh_json api -X POST "repos/$REPO/issues/${POSITIONAL[1]}/assignees" -f "assignees[]=$TO" \
     | jq -c --argjson n "${POSITIONAL[1]}" "$JQ_DEFS"'{item: $n, result: "assigned", assignees: human_assignees}'
 }
@@ -2349,7 +2474,7 @@ cmd_rereview() {
     | jq -c 'map({id, body, review: .pull_request_review_id})')"
   threads="$(threads_of "$n")"
   result="$(jq -nc --slurpfile p "$(json_file "$pr")" --slurpfile rv "$(json_file "$reviews")" \
-      --slurpfile rc "$(json_file "$review_comments")" --slurpfile t "$(json_file "$threads")" '
+    --slurpfile rc "$(json_file "$review_comments")" --slurpfile t "$(json_file "$threads")" '
     $p[0] as $p | $rv[0] as $rv | $rc[0] as $rc | $t[0] as $t
     | [ $rv[] | select(.state != "PENDING" and (.body // "" | contains("<!-- review-requests head: "))) ] as $marked
     | ($marked | max_by(.id)) as $last

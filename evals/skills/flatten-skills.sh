@@ -18,7 +18,7 @@ with_shelf="${3:-}"
 mkdir -p "$dest"
 for dir in "$src"/skills/*/*/; do
   bucket="$(basename "$(dirname "$dir")")"
-  case "$bucket" in deprecated|in-progress) continue ;; esac
+  case "$bucket" in deprecated | in-progress) continue ;; esac
   cp -R "${dir%/}" "$dest/"
 done
 if [ "$with_shelf" = "--with-shelf" ] && [ -d "$src/shelf/skills" ]; then

@@ -64,16 +64,16 @@ prepare_workspace() {
     # A Python fixture: build its environment now, while there is network.
     # The fixture keeps uv's cache inside the workspace, so the agent's
     # sandboxed `uv run` needs no network and no write outside it.
-    (cd "$dir" && uv sync --locked --quiet && uv run --quiet basedpyright --version >/dev/null)
+    (cd "$dir" && uv sync --locked --quiet && uv run --quiet basedpyright --version > /dev/null)
   else
     (cd "$dir" && pnpm install --frozen-lockfile --silent)
     printf '\n.pnpm-store/\n' >> "$dir/.gitignore"
   fi
   (
-    cd "$dir" &&
-      git init --quiet &&
-      git -c user.name=eval -c user.email=eval@example.com add -A &&
-      git -c user.name=eval -c user.email=eval@example.com -c commit.gpgsign=false commit --quiet -m "fixture"
+    cd "$dir" \
+      && git init --quiet \
+      && git -c user.name=eval -c user.email=eval@example.com add -A \
+      && git -c user.name=eval -c user.email=eval@example.com -c commit.gpgsign=false commit --quiet -m "fixture"
   )
 }
 
@@ -92,7 +92,7 @@ if [ -n "${SKILL_EVAL_BASELINE_REF:-}" ]; then
   prepare_workspace "$BASELINE_WORKSPACE" "$BASELINE_SKILLS/flat"
   BASELINE_LABEL="skills-at-$(git -C "$REPO_ROOT" rev-parse --short "$BASELINE_REF")"
   BASELINE_CONFIG="$RESULTS_DIR/$SUITE.with-baseline.yaml"
-  python3 - "$CONFIG" "$BASELINE_CONFIG" "$BASELINE_LABEL" <<'PY'
+  python3 - "$CONFIG" "$BASELINE_CONFIG" "$BASELINE_LABEL" << 'PY'
 import sys
 src, dst, label = sys.argv[1:4]
 text = open(src).read()
@@ -117,19 +117,19 @@ fi
 
 cd "$SCRIPT_DIR"
 SKILL_EVAL_SUITE="$SUITE" \
-SKILL_EVAL_RUN_DIR="$RUN_DIR" \
-SKILL_EVAL_WORKSPACE="$WORKSPACE" \
-SKILL_EVAL_CURRENT_WORKSPACE="$WORKSPACE" \
-SKILL_EVAL_BASELINE_WORKSPACE="$BASELINE_WORKSPACE" \
-SKILL_EVAL_MODEL="${SKILL_EVAL_MODEL:-sonnet}" \
-PROMPTFOO_DISABLE_TELEMETRY=1 \
+  SKILL_EVAL_RUN_DIR="$RUN_DIR" \
+  SKILL_EVAL_WORKSPACE="$WORKSPACE" \
+  SKILL_EVAL_CURRENT_WORKSPACE="$WORKSPACE" \
+  SKILL_EVAL_BASELINE_WORKSPACE="$BASELINE_WORKSPACE" \
+  SKILL_EVAL_MODEL="${SKILL_EVAL_MODEL:-sonnet}" \
+  PROMPTFOO_DISABLE_TELEMETRY=1 \
   ./node_modules/.bin/promptfoo eval \
-    -c "$CONFIG" \
-    --no-cache \
-    -o "$RESULTS_DIR/$SUITE-latest.json" \
-    "$@" && status=0 || status=$?
+  -c "$CONFIG" \
+  --no-cache \
+  -o "$RESULTS_DIR/$SUITE-latest.json" \
+  "$@" && status=0 || status=$?
 
-cp "$RESULTS_DIR/$SUITE-latest.json" "$RUN_DIR/results.json" 2>/dev/null || true
+cp "$RESULTS_DIR/$SUITE-latest.json" "$RUN_DIR/results.json" 2> /dev/null || true
 echo ""
 echo "run directory: $RUN_DIR"
 node "$SCRIPT_DIR/report-quality.mjs" "$RESULTS_DIR/$SUITE-latest.json"

@@ -79,22 +79,42 @@ ONCE=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --agent) AGENT="${2:-}"; shift 2 ;;
-    --repo) REPO="${2:-}"; shift 2 ;;
-    --session) SESSION="${2:-}"; shift 2 ;;
-    --idle) IDLE="${2:-}"; shift 2 ;;
-    --pause) PAUSE="${2:-}"; shift 2 ;;
-    --max-failures) MAX_FAILURES="${2:-}"; shift 2 ;;
-    --max-passes) MAX_PASSES="${2:-}"; shift 2 ;;
-    --state-dir) STATE_DIR="${2:-}"; shift 2 ;;
-    --prompt) PROMPT="${2:-}"; shift 2 ;;
-    --once) ONCE=1; shift ;;
-    -h|--help) usage ;;
+    --agent)
+      AGENT="${2:-}"; shift 2
+      ;;
+    --repo)
+      REPO="${2:-}"; shift 2
+      ;;
+    --session)
+      SESSION="${2:-}"; shift 2
+      ;;
+    --idle)
+      IDLE="${2:-}"; shift 2
+      ;;
+    --pause)
+      PAUSE="${2:-}"; shift 2
+      ;;
+    --max-failures)
+      MAX_FAILURES="${2:-}"; shift 2
+      ;;
+    --max-passes)
+      MAX_PASSES="${2:-}"; shift 2
+      ;;
+    --state-dir)
+      STATE_DIR="${2:-}"; shift 2
+      ;;
+    --prompt)
+      PROMPT="${2:-}"; shift 2
+      ;;
+    --once)
+      ONCE=1; shift
+      ;;
+    -h | --help) usage ;;
     *) die "unknown argument $1" 2 ;;
   esac
 done
 
-case "$AGENT" in claude|codex|opencode) ;; *) die "--agent takes claude, codex or opencode" 2 ;; esac
+case "$AGENT" in claude | codex | opencode) ;; *) die "--agent takes claude, codex or opencode" 2 ;; esac
 case "$IDLE$PAUSE$MAX_FAILURES$MAX_PASSES" in
   *[!0-9]*) die "--idle, --pause, --max-failures and --max-passes take whole numbers" 2 ;;
 esac
@@ -122,7 +142,8 @@ case "$STATE_DIR/" in
     exclude="$(git rev-parse --git-path info/exclude)"
     rel="/${STATE_DIR#"$CHECKOUT"/}/"
     mkdir -p "$(dirname "$exclude")"
-    grep -qxF "$rel" "$exclude" 2> /dev/null || printf '%s\n' "$rel" >> "$exclude" ;;
+    grep -qxF "$rel" "$exclude" 2> /dev/null || printf '%s\n' "$rel" >> "$exclude"
+    ;;
 esac
 LOG="$STATE_DIR/loop.log"
 TICKET_FILE="$STATE_DIR/ticket.json"
@@ -138,12 +159,12 @@ param() {
 # claim_ttl reads "45 minutes", "4 hours" or plain seconds.
 ttl_seconds() {
   local n="${1%% *}" unit="${1#* }"
-  case "$n" in ''|*[!0-9]*) die "claim_ttl in $SETTINGS is not a duration: $1" 2 ;; esac
+  case "$n" in '' | *[!0-9]*) die "claim_ttl in $SETTINGS is not a duration: $1" 2 ;; esac
   [ "$unit" = "$1" ] && unit="seconds"
   case "$unit" in
-    minute|minutes) echo $((n * 60)) ;;
-    hour|hours) echo $((n * 3600)) ;;
-    second|seconds) echo "$n" ;;
+    minute | minutes) echo $((n * 60)) ;;
+    hour | hours) echo $((n * 3600)) ;;
+    second | seconds) echo "$n" ;;
     *) die "claim_ttl in $SETTINGS is not a duration: $1" 2 ;;
   esac
 }
@@ -175,7 +196,8 @@ agent_args() {
         ARGS=(-p --output-format json --permission-mode acceptEdits
           --allowedTools "Read,Glob,Grep,Edit,Write,Skill,Agent,SendMessage,Bash(git:*),Bash(gh:*),Bash(jq:*),Bash(tail:*),Bash(timeout:*),Bash(pnpm:*),Bash(npm:*),Bash(npx:*),Bash($STATUS:*)")
       fi
-      ARGS=(claude "${ARGS[@]}") ;;
+      ARGS=(claude "${ARGS[@]}")
+      ;;
     codex)
       if [ -n "${DELEGATE_LOOP_CODEX_ARGS:-}" ]; then
         read -r -a ARGS <<< "$DELEGATE_LOOP_CODEX_ARGS"
@@ -183,14 +205,16 @@ agent_args() {
         ARGS=(--json --sandbox workspace-write -c sandbox_workspace_write.network_access=true
           -c 'approval_policy="never"' --add-dir "$WORKTREES" --add-dir "$STATE_DIR" -C "$CHECKOUT")
       fi
-      ARGS=(codex exec "${ARGS[@]}") ;;
+      ARGS=(codex exec "${ARGS[@]}")
+      ;;
     opencode)
       if [ -n "${DELEGATE_LOOP_OPENCODE_ARGS:-}" ]; then
         read -r -a ARGS <<< "$DELEGATE_LOOP_OPENCODE_ARGS"
       else
         ARGS=()
       fi
-      ARGS=(opencode run "${ARGS[@]}") ;;
+      ARGS=(opencode run "${ARGS[@]}")
+      ;;
   esac
 }
 
@@ -202,12 +226,14 @@ usage_of() {
       jq -c 'select(type == "object" and has("usage"))
              | {input: .usage.input_tokens, output: .usage.output_tokens,
                 cache_read: .usage.cache_read_input_tokens, cost_usd: .total_cost_usd}' "$out" 2> /dev/null \
-        | tail -n 1 | grep . || echo null ;;
+        | tail -n 1 | grep . || echo null
+      ;;
     codex)
       jq -sc '[.[] | objects | select(.type == "turn.completed") | .usage]
               | if length == 0 then null else
                 {input: (map(.input_tokens // 0) | add), cached: (map(.cached_input_tokens // 0) | add),
-                 output: (map(.output_tokens // 0) | add)} end' "$out" 2> /dev/null || echo null ;;
+                 output: (map(.output_tokens // 0) | add)} end' "$out" 2> /dev/null || echo null
+      ;;
     *) echo null ;;
   esac
 }
@@ -248,7 +274,9 @@ renew_ticket() {
 }
 
 ticket_text() {
-  [ -n "$TICKET" ] || { echo none; return; }
+  [ -n "$TICKET" ] || {
+    echo none; return
+  }
   printf '%s' "$TICKET" | jq -r '"ticket #\(.issue) (\(if .pr == null then "no PR yet" else "PR #\(.pr)" end))"'
 }
 
@@ -267,12 +295,14 @@ render_prompt() { # action reasons scratch
 }
 
 passes_today() {
-  local file="$STATE_DIR/passes-$(date -u +%Y-%m-%d)"
+  local file
+  file="$STATE_DIR/passes-$(date -u +%Y-%m-%d)"
   [ -s "$file" ] && cat "$file" || echo 0
 }
 
 count_pass() {
-  local file="$STATE_DIR/passes-$(date -u +%Y-%m-%d)"
+  local file
+  file="$STATE_DIR/passes-$(date -u +%Y-%m-%d)"
   echo $(($(passes_today) + 1)) > "$file"
 }
 

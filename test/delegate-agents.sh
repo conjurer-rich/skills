@@ -85,7 +85,7 @@ for type in delegate-implementer delegate-reviewer delegate-walkthrough delegate
 done
 
 # The reviewer reads and reports; it never edits source.
-reviewer_tools="$(field "$AGENTS_DIR/delegate-reviewer.md" tools 2>/dev/null || true)"
+reviewer_tools="$(field "$AGENTS_DIR/delegate-reviewer.md" tools 2> /dev/null || true)"
 if printf '%s' "$reviewer_tools" | grep -Eq '(^|[ ,])(Edit|MultiEdit|NotebookEdit)([ ,]|$)'; then
   fail "delegate-reviewer has no edit tool"
 else
@@ -134,7 +134,7 @@ while IFS=: read -r file line _; do
   else
     fail "$where names general-purpose outside the documented fallback"
   fi
-done <<EOF_MENTIONS
+done << EOF_MENTIONS
 $(grep -rnF 'general-purpose' "$SKILL_DIR" "$COMMAND_DIR" || true)
 EOF_MENTIONS
 for file in hand-back harness; do

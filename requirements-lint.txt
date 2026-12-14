@@ -1,0 +1,5 @@
+# Linters and formatters run by test/lint.sh. Pinned, so a new release cannot
+# turn a clean checkout red. Install: python3 -m pip install -r requirements-lint.txt
+ruff==0.17.7
+shellcheck-py==0.11.0.1
+shfmt-py==4.3.0

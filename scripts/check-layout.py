@@ -62,12 +62,14 @@ def shipped_files():
 
 def main():
     problems = []
-    rel = lambda p: p.relative_to(ROOT).as_posix()
+
+    def rel(p):
+        return p.relative_to(ROOT).as_posix()
 
     manifest = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     listed = {(ROOT / p).resolve() for p in manifest.get("skills", [])}
     shipped, unshipped = inventory()
-    for name, paths in shipped.items():
+    for paths in shipped.values():
         for path in paths:
             if path.is_dir() and path.resolve() not in listed:
                 problems.append(f"{rel(path)}: not listed in plugin.json skills")
@@ -85,9 +87,11 @@ def main():
                     problems.append(f"{rel(path)}/SKILL.md: frontmatter name `{declared}` does not match its folder")
 
     gone = sorted(unshipped, key=len, reverse=True)
-    gone_pattern = re.compile(
-        r"(?:craft:(%s)\b|`(%s)`|(?<![\w/.-])/(%s)\b)" % (("|".join(map(re.escape, gone)),) * 3)
-    ) if gone else None
+    gone_pattern = (
+        re.compile(r"(?:craft:(%s)\b|`(%s)`|(?<![\w/.-])/(%s)\b)" % (("|".join(map(re.escape, gone)),) * 3))
+        if gone
+        else None
+    )
     router = next(iter(shipped.get(ROUTER, [])), None)
     if router is None or not router.is_dir():
         problems.append(f"no shipped `{ROUTER}` skill: craft:{ROUTER} is the router every shipped item must appear in")
@@ -96,7 +100,9 @@ def main():
         for name in sorted(shipped):
             if name == ROUTER:
                 continue
-            if not re.search(r"(?:`(?:craft:)?%s`|craft:%s\b|(?<![\w/.-])/%s\b)" % ((re.escape(name),) * 3), router_text):
+            if not re.search(
+                r"(?:`(?:craft:)?%s`|craft:%s\b|(?<![\w/.-])/%s\b)" % ((re.escape(name),) * 3), router_text
+            ):
                 problems.append(f"{name}: not listed in craft:{ROUTER} ({rel(router)}/SKILL.md)")
 
     for md in shipped_files():
