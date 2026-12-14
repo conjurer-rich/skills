@@ -20,6 +20,7 @@ For a read-only decision on whether finished implementation satisfies an authori
 For reviewing a branch, pull request or work in progress against the repository's written standards and against its spec, load `review` (two separate axes; the harness's own reviewer covers bugs).
 For a rigorous second opinion on finished work, load `double-check`. It selects an available reviewer dynamically, prefers a different provider when possible, labels a same-provider fresh-context fallback honestly, and bounds unresolved disagreement rather than requiring artificial consensus.
 When the user is unsure which skill or flow fits, point them at `/ask` (the `ask` skill); it maps every craft skill, including shelved ones.
+To assess how ready a repository is for AI coding agents — before putting a team or a client onto agents, or to measure harness work before and after — load `agent-readiness`; it audits read-only and writes one report.
 At the end of a session, especially one that went sideways, suggest `/retro` (the `retro` skill) to turn what went wrong into changes to the environment.
 For delegating a labelled GitHub issue end to end, or watching and landing delegated pull requests, use `/delegate` (the `delegating-github-issues` skill).
 For drafting reviews of the pull requests that ask for the user's review, left on GitHub as their own pending review to edit and submit, use `/review-requests`.

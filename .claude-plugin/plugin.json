@@ -31,6 +31,7 @@
     "./skills/architecture/structure-codebase",
     "./skills/architecture/twelve-factor",
     "./skills/delivery/acceptance-review",
+    "./skills/delivery/agent-readiness",
     "./skills/delivery/ask",
     "./skills/delivery/browser-ux-walkthrough",
     "./skills/delivery/continue",

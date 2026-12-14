@@ -77,6 +77,9 @@ underneath.
   `ci-debugging` when the pipeline is red. Both refuse to guess: evidence
   first, one hypothesis at a time. Then `retro` asks what would have
   prevented it.
+- **A new repository, or a client's.** `agent-readiness` audits how ready it
+  is for coding agents, read-only, and writes one report of 46 checks with
+  the fixes ranked; re-run it after the fixes to show the difference.
 - **Legacy code with no tests.** `characterisation-tests` pins what the code
   does today; `finding-seams` makes it testable without editing every caller.
   Then join the main flow at step 5.
