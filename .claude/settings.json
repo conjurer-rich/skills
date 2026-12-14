@@ -1,4 +1,7 @@
 {
+  "permissions": {
+    "deny": ["mcp__Gmail", "mcp__Trello", "mcp__Google_Calendar"]
+  },
   "hooks": {
     "SessionStart": [
       {
