@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Lint and format checks for the repository's shell and Python scripts:
-# shellcheck and `shfmt -d` for shell, `ruff check` and `ruff format --check`
-# for Python. Files are picked by extension or shebang, so extensionless
+# for shell, `shellcheck` and `shfmt -d`; for Python, `ruff check` and
+# `ruff format --check`. Files are picked by extension or shebang, so extensionless
 # scripts (scripts/upstream-changes, skills/*/scripts/*) are covered too.
 # evals/skills/fixtures/ is skipped: those files are eval inputs.
 #
