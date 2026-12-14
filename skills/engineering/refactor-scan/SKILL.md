@@ -1,6 +1,6 @@
 ---
 name: refactor-scan
-description: Use to assess bounded refactoring opportunities after GREEN or another passing proportionate preservation baseline. Invoke when that baseline is established or when weighing whether an abstraction adds value. Mutation testing verifies the accumulated result later at the end-of-phase PR-readiness gate. Scope — selected-area refactoring assessment only — every slice in a selected whole-path reduction program, transition or terminal, is governed by reduce-system-complexity; this skill may be secondary when refactoring applies. For repository-wide architecture discovery use improve-codebase-architecture; for TDD process checks use tdd-guardian; for type safety use the typescript-strict skill; for whole-PR review use the review skill (standards and spec) plus the harness's own reviewer for bugs.
+description: "Assess bounded refactoring opportunities once a passing baseline exists, such as after GREEN, or when weighing whether an abstraction adds value. Selected-area assessment only: whole-path reduction programs belong to reduce-system-complexity. For repository-wide architecture use improve-codebase-architecture; for TDD process checks use tdd-guardian; for whole-PR review use review."
 context: fork
 ---
 

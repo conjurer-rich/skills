@@ -1,6 +1,6 @@
 ---
 name: specification
-description: Turn fuzzy intent into shared understanding and acceptance criteria — specification as a conversation, run one question at a time, before any story is split or planned. Use when an idea, feature request, or problem statement has no agreed rules or examples yet ("let's spec this out", "what should this actually do?", "we need acceptance criteria"). Produces an example map and acceptance criteria written back into the team's own story artifact, plus candidate glossary terms and parked questions. The agent-facilitated round is a draft for review by the accountable owner and, when risk or shared ownership warrants it, the relevant human perspectives. For decision trees with no artifact, use grill-me where installed or this skill's one-question protocol; for tightening an existing artifact, see find-gaps; for slicing agreed work, see story-splitting.
+description: "Turn fuzzy intent into shared understanding and acceptance criteria through a one-question-at-a-time conversation, before any story is split or planned. Use when an idea or feature request has no agreed rules or examples yet ('let's spec this out', 'we need acceptance criteria'). Produces an example map and criteria written back to the team's story. For tightening an existing artifact see find-gaps; for slicing agreed work see story-splitting."
 ---
 
 # Specification: the Conversation Is the Product

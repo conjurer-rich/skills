@@ -1,6 +1,6 @@
 ---
 name: refactoring
-description: Refactoring assessment and behavior-preserving patterns for code with a passing baseline and proportionate preservation evidence. Use when the user asks to clean up, tidy, simplify, restructure, deduplicate, collapse, or merge look-alike code in a selected area, or after GREEN establishes the passing baseline for a TDD increment. Mutation testing verifies the accumulated result later at the end-of-phase PR-readiness gate. Covers recoverable-baseline discipline, when refactoring adds value vs when to skip it, and priority classification; commits always require explicit user approval. For any slice in a selected whole-path reduction program—transition or terminal—use reduce-system-complexity as the governing skill; refactoring may be secondary when applicable. For repository-wide architecture discovery use improve-codebase-architecture; for a module contract use codebase-design. Do NOT use for insufficiently evidenced code or adding behavior.
+description: "Behavior-preserving refactoring for code with a passing baseline. Use when asked to clean up, tidy, simplify, restructure, or deduplicate code in a selected area, or after GREEN in a TDD increment. Commits need explicit user approval. Not for adding behavior or for code without preservation evidence; for a whole-path reduction program use reduce-system-complexity; for repository-wide architecture use improve-codebase-architecture."
 ---
 
 # Refactoring
