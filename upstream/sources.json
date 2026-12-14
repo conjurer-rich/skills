@@ -22,6 +22,15 @@
       ],
       "baseline": "b0618bc436ad893b3c5e84e55fba86586d34a404",
       "baseline_note": "the revision ask, retro, review, grilling, writing-for-agents and teach were adapted from"
+    },
+    {
+      "repo": "alfonsograziano/skills",
+      "branch": "main",
+      "paths": [
+        "skills"
+      ],
+      "baseline": "b933b341592338300e8feb45ae08f67f56cbaf5a",
+      "baseline_note": "the revision agent-readiness was adapted from"
     }
   ]
 }

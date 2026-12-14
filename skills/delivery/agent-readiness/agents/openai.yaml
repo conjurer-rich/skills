@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Readiness"
+  short_description: "Audit how ready a repo is for AI coding agents"
+  default_prompt: "Use $agent-readiness to audit this repository against the 46 readiness checks and write the report."

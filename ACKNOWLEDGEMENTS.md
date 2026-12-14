@@ -19,6 +19,8 @@ here, or a row points at a notice that no longer exists.
   technical writing and `wtf`.
 - **Addy Osmani** ([`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills)):
   API design.
+- **Alfonso Graziano** ([`alfonsograziano/skills`](https://github.com/alfonsograziano/skills)):
+  the agent-readiness audit.
 - **Vercel** ([`vercel-labs/skills`](https://github.com/vercel-labs/skills)):
   skill discovery.
 - **Aanand Prasad, Ben Firshman, Carl Tashian and Eva Parish**
@@ -45,6 +47,7 @@ here, or a row points at a notice that no longer exists.
 | `technical-writing` | `mintuz/skills` | MIT | Adam Bulmer (2025) | `280c0152` | [`skills/writing/technical-writing/LICENSE`](skills/writing/technical-writing/LICENSE) |
 | `wtf` | `mintuz/skills` | MIT | Adam Bulmer (2025) | `e436942e` | [`skills/writing/wtf/LICENSE`](skills/writing/wtf/LICENSE) |
 | `render-code-shape` (shelf) | `mintuz/skills` | MIT | Adam Bulmer (2025) | `976d4a0c` | [`shelf/skills/render-code-shape/LICENSE`](shelf/skills/render-code-shape/LICENSE) |
+| `agent-readiness` | `alfonsograziano/skills` (`aine-readiness-analyzer`) | MIT | Alfonso Graziano (2026) | `b933b341` | [`skills/delivery/agent-readiness/LICENSE`](skills/delivery/agent-readiness/LICENSE) |
 | `api-design` | `addyosmani/agent-skills` | MIT | Addy Osmani (2025) | `7676817c` | [`skills/architecture/api-design/LICENSE`](skills/architecture/api-design/LICENSE) |
 | `find-skills` | `vercel-labs/skills` | MIT | Vercel, Inc. (2026) | `0b8fb22a` | [`skills/writing/find-skills/LICENSE`](skills/writing/find-skills/LICENSE) |
 | `cli-design` (shelf) | `cli-guidelines/cli-guidelines` | **CC BY-SA 4.0** | Prasad, Firshman, Tashian, Parish | `697d6a29` | [`shelf/skills/cli-design/LICENSE`](shelf/skills/cli-design/LICENSE) |
