@@ -7,12 +7,18 @@ This repository is the `craft` plugin. `AGENTS.md` is a symlink to this file.
 - A shipped skill lives at `skills/<bucket>/<name>/SKILL.md` (buckets:
   `engineering`, `architecture`, `delivery`, `writing`) **and** is listed in
   `.claude-plugin/plugin.json` → `skills`. Both, or CI fails.
-- `skills/in-progress/` holds drafts and `skills/deprecated/` holds aliases;
-  neither is listed in `plugin.json`.
+- `skills/in-progress/` (create it when a draft needs it) holds drafts and
+  `skills/deprecated/` holds aliases; neither is listed in `plugin.json`.
 - `shelf/{skills,agents,commands}/` holds items kept but not installed.
   Shipped files must not route to a shelved item; promote it first.
-- `agents/` and `commands/` are discovered by default; do not list them in
-  `plugin.json`.
+- `agents/` is discovered by default; do not list it in `plugin.json`. There
+  is no top-level `commands/`: a slash command is a user-invoked skill (see
+  Writing skills).
+- `hooks/` holds the Stop hook the plugin installs.
+- `test/` holds one script per area; `test/run.sh` runs them all.
+- `evals/skills/` holds promptfoo suites that spend tokens (`pnpm
+  eval:skills`); offline guards in `test/` keep them wired. Its `fixtures/`
+  are eval inputs: edit them only to change an eval.
 - `global/CLAUDE.md` is the user's global instruction file (installed by
   `scripts/install-global`, as `CLAUDE.md` for Claude Code and `AGENTS.md`
   for Codex and OpenCode). Keep it short:
@@ -24,18 +30,32 @@ This repository is the `craft` plugin. `AGENTS.md` is a symlink to this file.
 
 ## Bootstrap
 
-A fresh worktree needs `pnpm install --frozen-lockfile` before any test or
-changeset command. The SessionStart hook in `.claude/settings.json` runs it
-for sessions started in this repository.
+A fresh worktree needs `pnpm install --frozen-lockfile` and
+`python3 -m pip install -r requirements-lint.txt` (the pinned linters) before
+any test or changeset command. The SessionStart hook in
+`.claude/settings.json` runs both for sessions started in this repository.
 
 ## Before you push
 
 - `./test/run.sh` passes. It includes `scripts/check-layout.py` (manifest ↔
-  folders, links, no references to shelved items) and
-  `scripts/check-licensing.py`.
+  folders, links, no references to shelved items),
+  `scripts/check-licensing.py` and `test/lint.sh` (shellcheck, shfmt, ruff;
+  fix with `shfmt -i 2 -ci -sr -bn -w <file>`, `ruff format`,
+  `ruff check --fix`).
 - A changeset (`pnpm changeset`) for anything a user would notice. Never edit
   `version` in `package.json` or `plugin.json` by hand; `scripts/version.sh`
   does both.
+- A change to the layout updates this file in the same PR.
+- The PR body links its issue (`Closes #n`), or the `upstream-watch` issue
+  it acts on.
+
+## Ask first
+
+- Merging to `main`, including the `chore: version packages` PR: a merge
+  reaches every new install.
+- Adding the `agent-ready` label: it hands the issue to the delegator.
+- Running `pnpm eval:skills` or adding the `run-evals` label: both spend
+  tokens.
 
 ## Writing skills
 
