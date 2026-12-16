@@ -77,23 +77,25 @@ def inventory(plugin_root):
     for kind, folder in (("agent", "agents"), ("command", "commands")):
         for base, shipped in ((plugin_root, True), (plugin_root / "shelf", False)):
             for f in sorted((base / folder).glob("*.md")):
-                items.append({"kind": kind, "name": f.stem, "text": f.read_text(encoding="utf-8", errors="replace"), "shipped": shipped})
+                items.append(
+                    {
+                        "kind": kind,
+                        "name": f.stem,
+                        "text": f.read_text(encoding="utf-8", errors="replace"),
+                        "shipped": shipped,
+                    }
+                )
     return items
 
 
 def guidance_texts(plugin_root):
     """Top-level guidance files that route to skills but are not items."""
-    return {
-        f.name: f.read_text(encoding="utf-8", errors="replace")
-        for f in sorted(plugin_root.glob("CLAUDE*.md"))
-    }
+    return {f.name: f.read_text(encoding="utf-8", errors="replace") for f in sorted(plugin_root.glob("CLAUDE*.md"))}
 
 
 def routed_by(name, own_label, sources):
-    pattern = re.compile(
-        r"(?:`(?:%s:)?%s`|%s:%s\b|(?<![\w-])/%s\b)"
-        % (PLUGIN, re.escape(name), PLUGIN, re.escape(name), re.escape(name))
-    )
+    escaped = re.escape(name)
+    pattern = re.compile(rf"(?:`(?:{PLUGIN}:)?{escaped}`|{PLUGIN}:{escaped}\b|(?<![\w-])/{escaped}\b)")
     return sorted(label for label, text in sources.items() if label != own_label and pattern.search(text))
 
 
@@ -190,15 +192,17 @@ def report(plugin_root, project_dirs, days):
     for item in items:
         hits = matches(item)
         times = [t for _, t in hits if t is not None]
-        rows.append({
-            "kind": item["kind"],
-            "name": item["name"],
-            "uses": len(hits),
-            "sessions": len({s for s, _ in hits}),
-            "last_used": max(times).date().isoformat() if times else None,
-            "routed_by": routed_by(item["name"], item["name"], sources),
-            "shipped": item["shipped"],
-        })
+        rows.append(
+            {
+                "kind": item["kind"],
+                "name": item["name"],
+                "uses": len(hits),
+                "sessions": len({s for s, _ in hits}),
+                "last_used": max(times).date().isoformat() if times else None,
+                "routed_by": routed_by(item["name"], item["name"], sources),
+                "shipped": item["shipped"],
+            }
+        )
     # Routing from CLAUDE.md or from an unused item is no evidence of use; a
     # route from an item that was used is.
     used = {r["name"] for r in rows if r["uses"]}
@@ -246,7 +250,8 @@ def markdown(r):
         shown = ", ".join(routes[:3]) + (f" +{len(routes) - 3}" if len(routes) > 3 else "")
         out.append(
             f"| {row['kind']} | {row['name']} | {row['uses']} | {row['sessions']} "
-            f"| {row['last_used'] or '-'} | {shown or '-'} | {row['suggest']} | {'yes' if row['shipped'] else 'shelf'} |"
+            f"| {row['last_used'] or '-'} | {shown or '-'} | {row['suggest']} "
+            f"| {'yes' if row['shipped'] else 'shelf'} |"
         )
     if r["other"]:
         out += ["", "## Used, but not part of craft", "", "| kind:name | uses |", "| --- | --- |"]
@@ -257,10 +262,18 @@ def markdown(r):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--days", type=int, default=90, help="look-back window (default 90)")
-    parser.add_argument("--projects", type=Path, action="append",
-                        help="a Claude Code projects directory; repeatable (default ~/.claude/projects)")
-    parser.add_argument("--plugin-root", type=Path, default=DEFAULT_PLUGIN_ROOT,
-                        help="the repository root holding skills/, agents/, commands/ and shelf/ (default: this repository)")
+    parser.add_argument(
+        "--projects",
+        type=Path,
+        action="append",
+        help="a Claude Code projects directory; repeatable (default ~/.claude/projects)",
+    )
+    parser.add_argument(
+        "--plugin-root",
+        type=Path,
+        default=DEFAULT_PLUGIN_ROOT,
+        help="the repository root holding skills/, agents/, commands/ and shelf/ (default: this repository)",
+    )
     parser.add_argument("--format", choices=("md", "json"), default="md")
     parser.add_argument("--output", type=Path, help="write the report here, as UTF-8, instead of stdout")
     args = parser.parse_args(argv)

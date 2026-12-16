@@ -6,14 +6,14 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 SKILLS="$REPO_ROOT/skills"
 # README assertions about citypaul/.dotfiles' README were dropped at the
 # import: this repository has its own README. The reject_* checks against it stay.
-# Every skill directory, shipped or shelved: skills/<bucket>/<name>/ and shelf/skills/<name>/.
-SKILL_DIRS=("$REPO_ROOT"/skills/*/*/ "$REPO_ROOT"/shelf/skills/*/)
 README="$REPO_ROOT/README.md"
 
 require_match() {
   local label="$1" pattern="$2"
   shift 2
-  grep -ERq -- "$pattern" "$@" || { echo "FAIL: $label"; exit 1; }
+  grep -ERq -- "$pattern" "$@" || {
+    echo "FAIL: $label"; exit 1
+  }
   echo "PASS: $label"
 }
 
@@ -754,6 +754,7 @@ reject_match "installer does not rely on a short moving-ref blacklist" \
   'main\|master\|HEAD' "$INSTALLER"
 reject_match "README does not call v3.0.0 the current package version" \
   'Current version \(v3\.0\.0\)' "$README"
+# shellcheck disable=SC2088 # a literal pattern to search for, not a path
 reject_match "OpenCode projection never enumerates unmanaged Claude files" \
   '~/.claude/(commands|agents)/\*\.md' "$INSTALLER"
 reject_match "narrow installer modes do not create both Claude roots" \
@@ -815,7 +816,6 @@ REVIEW_LENSES_FILE="$REPO_ROOT/shelf/skills/panel-review/references/lenses.md"
 
 # That every shipped skill is installed is checked by scripts/check-layout.py
 # (each skills/<bucket>/<name>/ must be listed in .claude-plugin/plugin.json).
-
 
 # The rules added after the misclassification.
 require_match "xstate classifies state by lifetime, not appearance" \

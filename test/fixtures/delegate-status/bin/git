@@ -13,17 +13,20 @@ if [ "$1" = -C ]; then
   dir="$2"
   shift 2
   if [ "$1" = status ]; then
-    cat "$state/status-$(basename "$dir").txt" 2>/dev/null || true
+    cat "$state/status-$(basename "$dir").txt" 2> /dev/null || true
     exit 0
   fi
 fi
 
 case "$1 ${2:-}" in
-  "worktree list") cat "$state/worktrees.txt" 2>/dev/null || true; exit 0 ;;
+  "worktree list")
+    cat "$state/worktrees.txt" 2> /dev/null || true; exit 0
+    ;;
   "rev-parse "*)
     ref="${*: -1}"
     cat "$state/rev-$(printf '%s' "$ref" | tr '/' '_').txt"
-    exit 0 ;;
+    exit 0
+    ;;
 esac
 
 echo "fake git: no fixture for: $*" >&2

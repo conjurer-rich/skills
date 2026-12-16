@@ -40,7 +40,7 @@ reject_text() {
 
   # Content only: test/ and evals/ quote these patterns on purpose.
   if grep -FRq "$pattern" "$CLAUDE_ROOT/skills" "$CLAUDE_ROOT/shelf" "$CLAUDE_ROOT/agents" \
-    "$CLAUDE_ROOT/commands" "$CLAUDE_ROOT/agent-notes" "$REPO_ROOT/README.md" 2>/dev/null; then
+    "$CLAUDE_ROOT/commands" "$CLAUDE_ROOT/agent-notes" "$REPO_ROOT/README.md" 2> /dev/null; then
     fail "$label"
   else
     pass "$label"

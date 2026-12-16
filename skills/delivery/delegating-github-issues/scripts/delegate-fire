@@ -191,19 +191,43 @@ REVIEWER=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --repo) REPO="${2:-}"; shift 2 ;;
-    --reserve) RESERVE=1; shift ;;
-    --force) FORCE=1; shift ;;
-    --dry-run) DRY_RUN=1; shift ;;
-    --event) EVENT="${2:-}"; shift 2 ;;
-    --action) ACTION="${2:-}"; shift 2 ;;
-    --number) NUMBER="${2:-}"; shift 2 ;;
-    --label) EVENT_LABEL="${2:-}"; shift 2 ;;
-    --sender) SENDER="${2:-}"; shift 2 ;;
-    --author) AUTHOR="${2:-}"; shift 2 ;;
-    --head) HEAD_REF="${2:-}"; shift 2 ;;
-    --reviewer) REVIEWER="${2:-}"; shift 2 ;;
-    -h|--help) usage ;;
+    --repo)
+      REPO="${2:-}"; shift 2
+      ;;
+    --reserve)
+      RESERVE=1; shift
+      ;;
+    --force)
+      FORCE=1; shift
+      ;;
+    --dry-run)
+      DRY_RUN=1; shift
+      ;;
+    --event)
+      EVENT="${2:-}"; shift 2
+      ;;
+    --action)
+      ACTION="${2:-}"; shift 2
+      ;;
+    --number)
+      NUMBER="${2:-}"; shift 2
+      ;;
+    --label)
+      EVENT_LABEL="${2:-}"; shift 2
+      ;;
+    --sender)
+      SENDER="${2:-}"; shift 2
+      ;;
+    --author)
+      AUTHOR="${2:-}"; shift 2
+      ;;
+    --head)
+      HEAD_REF="${2:-}"; shift 2
+      ;;
+    --reviewer)
+      REVIEWER="${2:-}"; shift 2
+      ;;
+    -h | --help) usage ;;
     *) die "unknown argument $1" 2 ;;
   esac
 done
@@ -251,12 +275,12 @@ fi
 # claim_ttl reads "45 minutes", "4 hours" or plain seconds.
 ttl_seconds() {
   local n="${1%% *}" unit="${1#* }"
-  case "$n" in ''|*[!0-9]*) die "claim_ttl in $SETTINGS is not a duration: $1" 2 ;; esac
+  case "$n" in '' | *[!0-9]*) die "claim_ttl in $SETTINGS is not a duration: $1" 2 ;; esac
   [ "$unit" = "$1" ] && unit="seconds"
   case "$unit" in
-    minute|minutes) echo $((n * 60)) ;;
-    hour|hours) echo $((n * 3600)) ;;
-    second|seconds) echo "$n" ;;
+    minute | minutes) echo $((n * 60)) ;;
+    hour | hours) echo $((n * 3600)) ;;
+    second | seconds) echo "$n" ;;
     *) die "claim_ttl in $SETTINGS is not a duration: $1" 2 ;;
   esac
 }
@@ -282,7 +306,7 @@ PREFIX="${PREFIX:-delegated/}"
 
 ROUTING="$(param assignee_routing)"
 case "${ROUTING:-off}" in
-  off|on|strict) ;;
+  off | on | strict) ;;
   *) die "assignee_routing in $SETTINGS takes off, on or strict: $ROUTING" 2 ;;
 esac
 if [ "$TEAM" -eq 1 ]; then
@@ -295,15 +319,15 @@ case "$PER_LOGIN" in *[!0-9]*) die "max_chains_per_login in $SETTINGS takes a wh
 
 WEEKDAYS_ONLY="$(param weekdays_only)"
 case "${WEEKDAYS_ONLY:-off}" in
-  on|true|yes) WEEKDAYS_ONLY=1 ;;
-  off|false|no) WEEKDAYS_ONLY=0 ;;
+  on | true | yes) WEEKDAYS_ONLY=1 ;;
+  off | false | no) WEEKDAYS_ONLY=0 ;;
   *) die "weekdays_only in $SETTINGS takes on or off: $WEEKDAYS_ONLY" 2 ;;
 esac
 
 REREVIEW="$(param rereview)"
 case "${REREVIEW:-off}" in
-  on|true|yes) REREVIEW=1 ;;
-  off|false|no) REREVIEW=0 ;;
+  on | true | yes) REREVIEW=1 ;;
+  off | false | no) REREVIEW=0 ;;
   *) die "rereview in $SETTINGS takes on or off: $REREVIEW" 2 ;;
 esac
 REREVIEW_COMMAND="$(param rereview_command)"
@@ -680,7 +704,9 @@ route_pr() {
   [ -n "$NUMBER" ] || die "--event $EVENT takes --number" 2
   case "$HEAD_REF" in
     "$PREFIX"*) ;;
-    *) say "ignored (PR #$NUMBER is not a delegated PR)"; return ;;
+    *)
+      say "ignored (PR #$NUMBER is not a delegated PR)"; return
+      ;;
   esac
   if [ -z "$AUTHOR" ] || ! on_roster "$AUTHOR"; then
     say "PR #$NUMBER: opened by ${AUTHOR:-nobody known}, who is not on the roster"
@@ -723,7 +749,9 @@ route_rereview() {
   fi
   case "$HEAD_REF" in
     "$PREFIX"*) ;;
-    *) say "ignored (PR #$NUMBER is not a delegated PR)"; return ;;
+    *)
+      say "ignored (PR #$NUMBER is not a delegated PR)"; return
+      ;;
   esac
   if [ -z "$REVIEWER" ] || ! on_roster "$REVIEWER"; then
     say "PR #$NUMBER: review requested from ${REVIEWER:-nobody known}, who is not on the roster"
@@ -771,16 +799,19 @@ route_rereview() {
 
 case "$EVENT" in
   issues)
-    if [ "$ACTION" = labeled ]; then route_label; else say "ignored (issues.$ACTION)"; fi ;;
+    if [ "$ACTION" = labeled ]; then route_label; else say "ignored (issues.$ACTION)"; fi
+    ;;
   pull_request)
     case "$ACTION" in
-      ready_for_review|closed) route_pr ;;
+      ready_for_review | closed) route_pr ;;
       review_requested) route_rereview ;;
       *) say "ignored (pull_request.$ACTION)" ;;
-    esac ;;
+    esac
+    ;;
   pull_request_review)
-    if [ "$ACTION" = submitted ]; then route_pr; else say "ignored (pull_request_review.$ACTION)"; fi ;;
-  schedule|workflow_dispatch|'') route_all ;;
+    if [ "$ACTION" = submitted ]; then route_pr; else say "ignored (pull_request_review.$ACTION)"; fi
+    ;;
+  schedule | workflow_dispatch | '') route_all ;;
   *) say "ignored (event $EVENT)" ;;
 esac
 output "$ANY_FIRED"

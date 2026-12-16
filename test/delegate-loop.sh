@@ -46,7 +46,7 @@ setup() {
   mkdir -p "$W/bin" "$W/project/.claude"
   git init -q "$W/project"
   git -C "$W/project" remote add origin https://github.com/acme/widgets.git
-  cat > "$W/project/.claude/delegation.md" <<'EOF'
+  cat > "$W/project/.claude/delegation.md" << 'EOF'
 # Delegation
 
 ## Parameters
@@ -63,7 +63,7 @@ setup() {
 - Run `pnpm test` before every push.
 EOF
   # The gate answers from $W/actions, one JSON line per call, the last repeating.
-  cat > "$W/bin/delegate-status" <<'EOF'
+  cat > "$W/bin/delegate-status" << 'EOF'
 #!/usr/bin/env bash
 # Ticket renewals are logged apart and exit with $W/renew-exit.
 if [ "$1" = ticket ]; then
@@ -79,14 +79,14 @@ line="$(sed -n "${n}p" "$W/actions")"
 printf '%s\n' "$line"
 EOF
   # The sleep records its argument; after $W/sleeps-before-stop calls it stops the loop.
-  cat > "$W/bin/fake-sleep" <<'EOF'
+  cat > "$W/bin/fake-sleep" << 'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$1" >> "$W/sleep.calls"
 [ "$(wc -l < "$W/sleep.calls")" -ge "$(cat "$W/sleeps-before-stop" 2> /dev/null || echo 1)" ] && touch "$W/project/.delegate-loop/STOP"
 exit 0
 EOF
   for cli in claude codex opencode; do
-    cat > "$W/bin/$cli" <<'EOF'
+    cat > "$W/bin/$cli" << 'EOF'
 #!/usr/bin/env bash
 echo x >> "$W/agent.count"
 { printf '%s' "$(basename "$0")"; for a in "$@"; do printf ' [%s]' "$a"; done; printf '\n'; } >> "$W/agent.calls"

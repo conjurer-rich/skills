@@ -37,13 +37,30 @@ merge=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --worktree) [ $# -ge 2 ] || usage; worktree="$2"; shift 2 ;;
-    --implementer) [ $# -ge 2 ] || usage; implementer="$2"; shift 2 ;;
-    --out) [ $# -ge 2 ] || usage; out="$2"; shift 2 ;;
-    --base) [ $# -ge 2 ] || usage; base="$2"; shift 2 ;;
-    --merge) merge=1; shift ;;
-    -h|--help) usage ;;
-    *) echo "review-pack: unknown argument: $1" >&2; usage ;;
+    --worktree)
+      [ $# -ge 2 ] || usage
+      worktree="$2"; shift 2
+      ;;
+    --implementer)
+      [ $# -ge 2 ] || usage
+      implementer="$2"; shift 2
+      ;;
+    --out)
+      [ $# -ge 2 ] || usage
+      out="$2"; shift 2
+      ;;
+    --base)
+      [ $# -ge 2 ] || usage
+      base="$2"; shift 2
+      ;;
+    --merge)
+      merge=1; shift
+      ;;
+    -h | --help) usage ;;
+    *)
+      echo "review-pack: unknown argument: $1" >&2
+      usage
+      ;;
   esac
 done
 

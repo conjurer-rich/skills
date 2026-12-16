@@ -20,23 +20,50 @@ import sys
 # Shell variables that only ever hold one number, boolean or null.
 SCALARS = {
     # the clock and the limits a flag sets
-    "NOW", "CLAIM_TTL", "TICKET_TTL", "SLOTS", "MAX_WORKTREES", "MAX_OPEN_PRS",
+    "NOW",
+    "CLAIM_TTL",
+    "TICKET_TTL",
+    "SLOTS",
+    "MAX_WORKTREES",
+    "MAX_OPEN_PRS",
     "MAX_OPEN_PRS_PER_LOGIN",
-    "MAX_CI_FIXES", "INTERVAL", "MAX_INTERVAL", "LIMIT", "PICKS", "RR_ALL",
-    "ADDRESSED", "TOOL_CALLS", "HANDOFF", "FAIL_FAST", "DELETE", "TICKET",
+    "MAX_CI_FIXES",
+    "INTERVAL",
+    "MAX_INTERVAL",
+    "LIMIT",
+    "PICKS",
+    "RR_ALL",
+    "ADDRESSED",
+    "TOOL_CALLS",
+    "HANDOFF",
+    "FAIL_FAST",
+    "DELETE",
+    "TICKET",
     "POSITIONAL",
     # one issue, PR or comment number, or null
-    "n", "id", "mine", "derived", "open_pr", "pr_number",
+    "n",
+    "id",
+    "mine",
+    "derived",
+    "open_pr",
+    "pr_number",
     # counters, and flags the script computes itself
-    "rank", "round", "unblocked", "idle", "interval", "free", "code",
-    "seconds", "now", "verification_scope", "votes",
+    "rank",
+    "round",
+    "unblocked",
+    "idle",
+    "interval",
+    "free",
+    "code",
+    "seconds",
+    "now",
+    "verification_scope",
+    "votes",
 }
 
 ARGJSON = re.compile(r"--argjson\s+(\S+)\s+(\S+)")
 # "$name", "${name}", "${name:-default}" or "${name[1]}", and nothing more.
-PLAIN = re.compile(
-    r'^"\$(?:(\w+)|\{(\w+)(?:\[\d+\])?(?::-[A-Za-z0-9]+)?\})"$'
-)
+PLAIN = re.compile(r'^"\$(?:(\w+)|\{(\w+)(?:\[\d+\])?(?::-[A-Za-z0-9]+)?\})"$')
 
 
 def problems(path):
@@ -67,10 +94,7 @@ def main(paths):
     for problem in found:
         print(problem)
     if found:
-        print(
-            "jq takes an --argjson value as one process argument, capped at "
-            "128 KB. See scripts/check-argjson.py."
-        )
+        print("jq takes an --argjson value as one process argument, capped at 128 KB. See scripts/check-argjson.py.")
         return 1
     return 0
 

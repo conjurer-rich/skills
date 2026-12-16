@@ -43,8 +43,18 @@ def fetch(source, source_dirs, workdir):
         return Path(source_dirs[source["repo"]])
     dest = Path(workdir) / source["repo"].replace("/", "__")
     subprocess.run(
-        ["git", "clone", "--quiet", "--filter=blob:none", "--no-checkout", "--single-branch",
-         "--branch", source["branch"], f"https://github.com/{source['repo']}.git", str(dest)],
+        [
+            "git",
+            "clone",
+            "--quiet",
+            "--filter=blob:none",
+            "--no-checkout",
+            "--single-branch",
+            "--branch",
+            source["branch"],
+            f"https://github.com/{source['repo']}.git",
+            str(dest),
+        ],
         check=True,
     )
     return dest
@@ -71,7 +81,7 @@ def unit_of(path, watched):
         if path == w:
             return Path(w).name
         if path.startswith(w + "/"):
-            segment = path[len(w) + 1:].split("/")[0]
+            segment = path[len(w) + 1 :].split("/")[0]
             if Path(w).name in {"agents", "commands"} and segment.endswith(".md"):
                 return segment[:-3]
             return segment
@@ -94,11 +104,13 @@ def report_source(source, since, repo_dir, mapping, items):
     try:
         git(repo_dir, "cat-file", "-e", f"{since}^{{commit}}")
     except subprocess.CalledProcessError:
-        raise SystemExit(f"upstream-changes: {source['repo']} has no commit {since}")
+        raise SystemExit(f"upstream-changes: {source['repo']} has no commit {since}") from None
     since = git(repo_dir, "rev-parse", since).strip()
     paths = source["paths"]
     log = git(repo_dir, "log", "--format=%H%x09%ad%x09%s", "--date=short", f"{since}..{head}", "--", *paths)
-    commits = [dict(zip(("sha", "date", "subject"), line.split("\t", 2))) for line in log.splitlines() if line]
+    commits = [
+        dict(zip(("sha", "date", "subject"), line.split("\t", 2), strict=False)) for line in log.splitlines() if line
+    ]
     files = git(repo_dir, "diff", "--name-only", f"{since}..{head}", "--", *paths).splitlines()
 
     units = {}
@@ -146,10 +158,20 @@ def main(argv=None):
     parser.add_argument("--sources", type=Path, default=ROOT / "upstream" / "sources.json")
     parser.add_argument("--skill-map", type=Path, default=ROOT / "upstream" / "skill-map.json")
     parser.add_argument("--plugin-root", type=Path, default=ROOT)
-    parser.add_argument("--since", action="append", default=[], metavar="REPO=SHA",
-                        help="review from this revision instead of the baseline; repeatable")
-    parser.add_argument("--source-dir", action="append", default=[], metavar="REPO=PATH",
-                        help="use a local clone instead of fetching (tests, offline runs)")
+    parser.add_argument(
+        "--since",
+        action="append",
+        default=[],
+        metavar="REPO=SHA",
+        help="review from this revision instead of the baseline; repeatable",
+    )
+    parser.add_argument(
+        "--source-dir",
+        action="append",
+        default=[],
+        metavar="REPO=PATH",
+        help="use a local clone instead of fetching (tests, offline runs)",
+    )
     parser.add_argument("--format", choices=("md", "json"), default="md")
     args = parser.parse_args(argv)
 
@@ -164,7 +186,9 @@ def main(argv=None):
         for source in sources:
             repo_dir = fetch(source, source_dirs, workdir)
             mapping = {k: v for k, v in skill_map.get(source["repo"], {}).items() if not k.startswith("_")}
-            results.append(report_source(source, since.get(source["repo"], source["baseline"]), repo_dir, mapping, items))
+            results.append(
+                report_source(source, since.get(source["repo"], source["baseline"]), repo_dir, mapping, items)
+            )
 
     # The report has non-ASCII (arrows); a Windows console would otherwise encode it as cp1252.
     sys.stdout.reconfigure(encoding="utf-8")

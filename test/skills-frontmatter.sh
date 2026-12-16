@@ -48,7 +48,7 @@ check_scalar() {
   value="${value#"${value%%[![:space:]]*}"}"
 
   case "$value" in
-    '"'*|"'"*)
+    '"'* | "'"*)
       # Quoted scalar — the YAML parser handles escaping; nothing to flag.
       return 0
       ;;

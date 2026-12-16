@@ -26,10 +26,16 @@ args=()
 fields=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    -X|--method) method="$2"; shift 2 ;;
+    -X | --method)
+      method="$2"; shift 2
+      ;;
     --paginate) shift ;;
-    -f|-F|--raw-field|--field) fields+=("$2"); shift 2 ;;
-    *) args+=("$1"); shift ;;
+    -f | -F | --raw-field | --field)
+      fields+=("$2"); shift 2
+      ;;
+    *)
+      args+=("$1"); shift
+      ;;
   esac
 done
 
@@ -41,7 +47,8 @@ field() {
       "$name="*)
         v="${f#"$name="}"
         case "$v" in @*) cat "${v#@}" ;; *) printf '%s' "$v" ;; esac
-        return ;;
+        return
+        ;;
     esac
   done
 }
@@ -105,21 +112,30 @@ if [ "${args[0]:-}" = api ]; then
   query=""
   case "${args[1]}" in *\?*) query="${args[1]#*\?}" ;; esac
   case "$method $path" in
-    "GET user") serve user.json '{}'; exit 0 ;;
-    "POST graphql"|"GET graphql")
+    "GET user")
+      serve user.json '{}'; exit 0
+      ;;
+    "POST graphql" | "GET graphql")
       [ -f "$state/graphql-threads-$(field pr).json" ] || not_found
-      serve "graphql-threads-$(field pr).json"; exit 0 ;;
+      serve "graphql-threads-$(field pr).json"; exit 0
+      ;;
     GET\ repos/*/labels/*)
       name="${path##*/}"
       if jq -e --arg n "$name" 'any(.[]; .name == $n)' "$state/labels.json" > /dev/null; then
         jq -c --arg n "$name" '.[] | select(.name == $n)' "$state/labels.json"; exit 0
       fi
-      not_found ;;
+      not_found
+      ;;
+    # Before repos/*/labels: a case pattern's * also matches '/'.
+    POST\ repos/*/issues/*/labels)
+      echo '[]'; exit 0
+      ;;
     POST\ repos/*/labels)
       [ -f "$state/labels.json" ] || echo '[]' > "$state/labels.json"
       jq --arg n "$(field name)" '. + [{name: $n}]' "$state/labels.json" > "$state/labels.tmp"
       mv "$state/labels.tmp" "$state/labels.json"
-      jq -n --arg n "$(field name)" '{name: $n}'; exit 0 ;;
+      jq -n --arg n "$(field name)" '{name: $n}'; exit 0
+      ;;
     GET\ repos/*/pulls)
       head="$(query_param head)"
       if [ -n "$head" ]; then
@@ -130,41 +146,56 @@ if [ "${args[0]:-}" = api ]; then
         closed) serve closed-prs.json ;;
         *) serve prs.json ;;
       esac
-      exit 0 ;;
+      exit 0
+      ;;
     POST\ repos/*/pulls)
       jq -n --arg h "$(field head)" --arg d "$(field draft)" \
         '{number: 99, html_url: "https://github.com/acme/widgets/pull/99", head: {ref: $h, sha: "h99"}, draft: ($d == "true")}'
-      exit 0 ;;
+      exit 0
+      ;;
     GET\ repos/*/pulls/*/ccr/review_threads)
       ccr
-      n="${path%/ccr/review_threads}"; n="${n##*/}"
-      serve "threads-$n.json"; exit 0 ;;
+      n="${path%/ccr/review_threads}"
+      n="${n##*/}"
+      serve "threads-$n.json"; exit 0
+      ;;
     POST\ repos/*/pulls/*/ccr/convert_to_draft)
       ccr
-      echo '{}'; exit 0 ;;
+      echo '{}'; exit 0
+      ;;
     POST\ repos/*/pulls/*/requested_reviewers)
-      jq -n --arg r "$(field 'reviewers[]')" '{requested_reviewers: [{login: $r}]}'; exit 0 ;;
+      jq -n --arg r "$(field 'reviewers[]')" '{requested_reviewers: [{login: $r}]}'; exit 0
+      ;;
     POST\ repos/*/pulls/*/comments/*/replies)
-      id="${path%/replies}"; id="${id##*/}"
+      id="${path%/replies}"
+      id="${id##*/}"
       jq -n --argjson id "$id" '{id: 950, in_reply_to_id: $id, html_url: "https://github.com/acme/widgets/pull/20#discussion_r950"}'
-      exit 0 ;;
+      exit 0
+      ;;
     GET\ repos/*/pulls/*/comments)
-      n="${path%/comments}"; n="${n##*/}"
-      serve "review-comments-$n.json"; exit 0 ;;
+      n="${path%/comments}"
+      n="${n##*/}"
+      serve "review-comments-$n.json"; exit 0
+      ;;
     GET\ repos/*/pulls/*/reviews)
-      n="${path%/reviews}"; n="${n##*/}"
-      serve "reviews-$n.json"; exit 0 ;;
+      n="${path%/reviews}"
+      n="${n##*/}"
+      serve "reviews-$n.json"; exit 0
+      ;;
     PUT\ repos/*/pulls/*/merge)
-      n="${path%/merge}"; n="${n##*/}"
+      n="${path%/merge}"
+      n="${n##*/}"
       if [ "$(field sha)" != "$(jq -r '.head.sha' "$state/pull-$n.json")" ]; then
         echo "gh: Head branch was modified. Review and try the merge again. (HTTP 409)" >&2
         exit 1
       fi
-      jq -n '{merged: true, sha: "m1", message: "Pull Request successfully merged"}'; exit 0 ;;
+      jq -n '{merged: true, sha: "m1", message: "Pull Request successfully merged"}'; exit 0
+      ;;
     GET\ repos/*/pulls/*)
       n="${path##*/}"
       [ -f "$state/pull-$n.json" ] || not_found
-      serve "pull-$n.json"; exit 0 ;;
+      serve "pull-$n.json"; exit 0
+      ;;
     PATCH\ repos/*/pulls/*)
       n="${path##*/}"
       if [ -f "$state/pull-$n.json" ] && [ -n "$(field body)" ]; then
@@ -175,22 +206,33 @@ if [ "${args[0]:-}" = api ]; then
         jq --arg t "$(field title)" '.title = $t' "$state/pull-$n.json" > "$state/pull-$n.tmp"
         mv "$state/pull-$n.tmp" "$state/pull-$n.json"
       fi
-      jq -n --argjson n "$n" '{number: $n, html_url: "https://github.com/acme/widgets/pull/\($n)"}'; exit 0 ;;
+      jq -n --argjson n "$n" '{number: $n, html_url: "https://github.com/acme/widgets/pull/\($n)"}'; exit 0
+      ;;
     GET\ repos/*/commits/*/check-runs)
-      sha="${path%/check-runs}"; sha="${sha##*/}"
-      serve "check-runs-$sha.json" '{"total_count": 0, "check_runs": []}'; exit 0 ;;
+      sha="${path%/check-runs}"
+      sha="${sha##*/}"
+      serve "check-runs-$sha.json" '{"total_count": 0, "check_runs": []}'; exit 0
+      ;;
     GET\ repos/*/commits/*/status)
-      sha="${path%/status}"; sha="${sha##*/}"
-      serve "commit-status-$sha.json" '{"state": "pending", "statuses": []}'; exit 0 ;;
+      sha="${path%/status}"
+      sha="${sha##*/}"
+      serve "commit-status-$sha.json" '{"state": "pending", "statuses": []}'; exit 0
+      ;;
     GET\ repos/*/commits/*)
       ref="${path##*/}"
-      serve "commit-$ref.json" "{\"sha\": \"$ref\"}"; exit 0 ;;
+      serve "commit-$ref.json" "{\"sha\": \"$ref\"}"; exit 0
+      ;;
     POST\ repos/*/actions/runs/*/rerun-failed-jobs)
-      echo '{}'; exit 0 ;;
+      echo '{}'; exit 0
+      ;;
     GET\ repos/*/actions/jobs/*/logs)
-      id="${path%/logs}"; id="${id##*/}"
-      [ -f "$state/job-log-$id.txt" ] || { echo "gh: blob host unreachable (HTTP 403)" >&2; exit 1; }
-      cat "$state/job-log-$id.txt"; exit 0 ;;
+      id="${path%/logs}"
+      id="${id##*/}"
+      [ -f "$state/job-log-$id.txt" ] || {
+        echo "gh: blob host unreachable (HTTP 403)" >&2; exit 1
+      }
+      cat "$state/job-log-$id.txt"; exit 0
+      ;;
     POST\ repos/*/issues)
       if [ -f "$state/issues-grow" ]; then
         jq --arg t "$(field title)" --arg l "$(field 'labels[]')" \
@@ -198,62 +240,82 @@ if [ "${args[0]:-}" = api ]; then
           "$state/issues.json" > "$state/issues.tmp"
         mv "$state/issues.tmp" "$state/issues.json"
       fi
-      jq -n --arg t "$(field title)" '{number: 77, title: $t, html_url: "https://github.com/acme/widgets/issues/77"}'; exit 0 ;;
+      jq -n --arg t "$(field title)" '{number: 77, title: $t, html_url: "https://github.com/acme/widgets/issues/77"}'; exit 0
+      ;;
     GET\ repos/*/check-runs/*/annotations)
-      id="${path%/annotations}"; id="${id##*/}"
-      serve "annotations-$id.json"; exit 0 ;;
+      id="${path%/annotations}"
+      id="${id##*/}"
+      serve "annotations-$id.json"; exit 0
+      ;;
     GET\ repos/*/issues)
-      serve issues.json; exit 0 ;;
+      serve issues.json; exit 0
+      ;;
     GET\ repos/*/issues/comments/*/reactions)
-      id="${path%/reactions}"; id="${id##*/}"
-      serve "reactions-$id.json"; exit 0 ;;
+      id="${path%/reactions}"
+      id="${id##*/}"
+      serve "reactions-$id.json"; exit 0
+      ;;
     GET\ repos/*/issues/comments/*)
       id="${path##*/}"
       f="$(comments_file_holding "$id")"
       [ -n "$f" ] || not_found
-      n="$(basename "$f" .json)"; n="${n#comments-}"
-      jq --argjson id "$id" --arg n "$n" '.[] | select(.id == $id) | .issue_url = "https://api.github.com/repos/acme/widgets/issues/\($n)"' "$f"; exit 0 ;;
+      n="$(basename "$f" .json)"
+      n="${n#comments-}"
+      jq --argjson id "$id" --arg n "$n" '.[] | select(.id == $id) | .issue_url = "https://api.github.com/repos/acme/widgets/issues/\($n)"' "$f"; exit 0
+      ;;
     GET\ repos/*/issues/*/dependencies/blocked_by)
       [ -f "$state/deps-404" ] && not_found
-      n="${path%/dependencies/blocked_by}"; n="${n##*/}"
-      serve "blocked-by-$n.json"; exit 0 ;;
+      n="${path%/dependencies/blocked_by}"
+      n="${n##*/}"
+      serve "blocked-by-$n.json"; exit 0
+      ;;
     GET\ repos/*/issues/*/comments)
-      n="${path%/comments}"; n="${n##*/}"
-      serve "comments-$n.json"; exit 0 ;;
+      n="${path%/comments}"
+      n="${n##*/}"
+      serve "comments-$n.json"; exit 0
+      ;;
     GET\ repos/*/issues/*/timeline)
-      n="${path%/timeline}"; n="${n##*/}"
-      serve "timeline-$n.json"; exit 0 ;;
+      n="${path%/timeline}"
+      n="${n##*/}"
+      serve "timeline-$n.json"; exit 0
+      ;;
     POST\ repos/*/issues/*/comments)
-      n="${path%/comments}"; n="${n##*/}"
+      n="${path%/comments}"
+      n="${n##*/}"
       f="$state/comments-$n.json"
       [ -f "$f" ] || echo '[]' > "$f"
-      id="$(cat "$state/next-id" 2>/dev/null || echo 900)"
+      id="$(cat "$state/next-id" 2> /dev/null || echo 900)"
       echo $((id + 1)) > "$state/next-id"
       jq --argjson id "$id" --arg body "$(field body)" --arg at "$(now_iso)" --arg login "$(jq -r .login "$state/user.json")" \
         '. + [{id: $id, body: $body, created_at: $at, updated_at: $at, user: {login: $login}}]' "$f" > "$f.tmp"
       mv "$f.tmp" "$f"
-      jq -n --argjson id "$id" --arg n "$n" '{id: $id, html_url: "https://github.com/acme/widgets/issues/\($n)#issuecomment-\($id)"}'; exit 0 ;;
+      jq -n --argjson id "$id" --arg n "$n" '{id: $id, html_url: "https://github.com/acme/widgets/issues/\($n)#issuecomment-\($id)"}'; exit 0
+      ;;
     PATCH\ repos/*/issues/comments/*)
       id="${path##*/}"
       f="$(comments_file_holding "$id")"
       jq --argjson id "$id" --arg body "$(field body)" --arg at "$(now_iso)" \
         'map(if .id == $id then .body = $body | .updated_at = $at else . end)' "$f" > "$f.tmp"
       mv "$f.tmp" "$f"
-      jq -n --argjson id "$id" '{id: $id}'; exit 0 ;;
+      jq -n --argjson id "$id" '{id: $id}'; exit 0
+      ;;
     PATCH\ repos/*/issues/*)
       n="${path##*/}"
       jq --arg b "$(field body)" '.body = $b' "$state/issue-$n.json" > "$state/issue-$n.tmp"
       mv "$state/issue-$n.tmp" "$state/issue-$n.json"
-      jq -n --argjson n "$n" '{number: $n, html_url: "https://github.com/acme/widgets/issues/\($n)"}'; exit 0 ;;
+      jq -n --argjson n "$n" '{number: $n, html_url: "https://github.com/acme/widgets/issues/\($n)"}'; exit 0
+      ;;
     DELETE\ repos/*/issues/comments/*)
       id="${path##*/}"
       f="$(comments_file_holding "$id")"
       [ -n "$f" ] || not_found
       jq --argjson id "$id" 'map(select(.id != $id))' "$f" > "$f.tmp"
       mv "$f.tmp" "$f"
-      exit 0 ;;
-    POST\ repos/*/issues/*/assignees|DELETE\ repos/*/issues/*/assignees)
-      n="${path%/assignees}"; n="${n##*/}"
+      exit 0
+      ;;
+    POST\ repos/*/issues/*/assignees | DELETE\ repos/*/issues/*/assignees)
+      n="${path%/assignees}"
+      n="${n##*/}"
       f="$state/issue-$n.json"
       [ -f "$f" ] || jq -n --argjson n "$n" '{number: $n, state: "open", assignees: []}' > "$f"
       if [ "$method" = POST ]; then
@@ -262,17 +324,22 @@ if [ "${args[0]:-}" = api ]; then
         jq --arg l "$(field 'assignees[]')" '.assignees = [(.assignees // [])[] | select(.login != $l)]' "$f" > "$f.tmp"
       fi
       mv "$f.tmp" "$f"
-      cat "$f"; exit 0 ;;
-    POST\ repos/*/issues/*/labels) echo '[]'; exit 0 ;;
+      cat "$f"; exit 0
+      ;;
     DELETE\ repos/*/issues/*/labels/*)
-      if [ -f "$state/labels-404" ]; then echo "gh: Label does not exist (HTTP 404)" >&2; exit 1; fi
-      exit 0 ;;
+      if [ -f "$state/labels-404" ]; then
+        echo "gh: Label does not exist (HTTP 404)" >&2; exit 1
+      fi
+      exit 0
+      ;;
     GET\ repos/*/issues/*)
       n="${path##*/}"
       [ -f "$state/issue-$n.json" ] || not_found
-      serve "issue-$n.json"; exit 0 ;;
+      serve "issue-$n.json"; exit 0
+      ;;
     GET\ repos/*/*)
-      echo '{"default_branch": "main"}'; exit 0 ;;
+      echo '{"default_branch": "main"}'; exit 0
+      ;;
   esac
 fi
 

@@ -63,16 +63,16 @@ command_turn() { # timestamp session command
 {
   skill_call "$now" s1 "craft:tdd"
   skill_call "$now" s1 "craft:tdd"
-  skill_call "$old" s1 "craft:tdd"          # outside the window
+  skill_call "$old" s1 "craft:tdd" # outside the window
   agent_call "$now" s1 "craft:tdd-guardian"
   command_turn "$now" s1 "/craft:delegate"
-  printf 'not json\n'                        # a torn line is skipped
+  printf 'not json\n' # a torn line is skipped
 } > "$projects/-repo-a/s1.jsonl"
 # A subagent's own transcript, nested under the session directory.
 skill_call "$now" s1 "testing" > "$projects/-repo-a/session-1/subagents/agent-1.jsonl"
 {
-  skill_call "$now" s2 "tdd"                 # bare name, e.g. a ~/.claude/skills copy
-  skill_call "$now" s2 "grill-me"            # not in the plugin
+  skill_call "$now" s2 "tdd"      # bare name, e.g. a ~/.claude/skills copy
+  skill_call "$now" s2 "grill-me" # not in the plugin
   command_turn "$now" s2 "/delegate"
 } > "$projects/-repo-b/s2.jsonl"
 

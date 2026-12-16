@@ -21,15 +21,19 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MODE=link
+MODE="link"
 DRY_RUN=false
 
 for arg in "$@"; do
   case "$arg" in
     --copy) MODE=copy ;;
     --dry-run) DRY_RUN=true ;;
-    -h|--help) sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit 0 ;;
-    *) echo "install-global: unknown option $arg (try --help)" >&2; exit 2 ;;
+    -h | --help)
+      sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit 0
+      ;;
+    *)
+      echo "install-global: unknown option $arg (try --help)" >&2; exit 2
+      ;;
   esac
 done
 
@@ -39,7 +43,7 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 # `ln -s` silently copies there.
 CAN_LINK=false
 probe="$(mktemp -d)"
-if ln -s "$probe" "$probe/link" 2>/dev/null && [ -L "$probe/link" ]; then CAN_LINK=true; fi
+if ln -s "$probe" "$probe/link" 2> /dev/null && [ -L "$probe/link" ]; then CAN_LINK=true; fi
 rm -rf "$probe"
 if [ "$MODE" = link ] && [ "$CAN_LINK" = false ]; then
   echo "install-global: symlinks unavailable, copying instead (re-run after updating)"

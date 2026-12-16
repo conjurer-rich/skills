@@ -130,16 +130,18 @@ class Scopes(ast.NodeVisitor):
     def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         decorators = [text(d) for d in node.decorator_list]
         self.stack.append(node)
-        self.facts["functions"].append({
-            "line": node.lineno,
-            "name": node.name,
-            "qualname": self.qualname(),
-            "nested": sum(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) for n in self.stack) > 1,
-            "returns": text(node.returns) if node.returns else None,
-            "decorators": decorators,
-            "raises": any(isinstance(n, ast.Raise) for n in ast.walk(node)),
-            "branches": any(isinstance(n, (ast.If, ast.Match, ast.Assert)) for n in ast.walk(node)),
-        })
+        self.facts["functions"].append(
+            {
+                "line": node.lineno,
+                "name": node.name,
+                "qualname": self.qualname(),
+                "nested": sum(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) for n in self.stack) > 1,
+                "returns": text(node.returns) if node.returns else None,
+                "decorators": decorators,
+                "raises": any(isinstance(n, ast.Raise) for n in ast.walk(node)),
+                "branches": any(isinstance(n, (ast.If, ast.Match, ast.Assert)) for n in ast.walk(node)),
+            }
+        )
         self.stack.pop()
         args = [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]
         if node.args.vararg:
@@ -162,12 +164,14 @@ class Scopes(ast.NodeVisitor):
         owner = self.stack[-1] if self.stack else None
         if isinstance(owner, ast.ClassDef) and isinstance(node.target, ast.Name):
             patterned = isinstance(node.value, ast.Call) and any(k.arg == "pattern" for k in node.value.keywords)
-            self.model_fields.append({
-                "class": owner.name,
-                "field": node.target.id,
-                "types": sorted(names_in(node.annotation)),
-                "patterned": patterned,
-            })
+            self.model_fields.append(
+                {
+                    "class": owner.name,
+                    "field": node.target.id,
+                    "types": sorted(names_in(node.annotation)),
+                    "patterned": patterned,
+                }
+            )
         self.generic_visit(node)
 
     def visit_TypeAlias(self, node: ast.TypeAlias) -> None:
@@ -217,9 +221,7 @@ class Scopes(ast.NodeVisitor):
             for d in stmt.decorator_list
             if isinstance(d, ast.Call) and "validator" in text(d.func)
         ]
-        self.facts.setdefault("field_validators", []).extend(
-            {"class": node.name, **v} for v in validators
-        )
+        self.facts.setdefault("field_validators", []).extend({"class": node.name, **v} for v in validators)
         self.generic_visit(node)
 
     # -- calls, environment, NewType ------------------------------------------
@@ -245,7 +247,9 @@ class Scopes(ast.NodeVisitor):
             first = node.args[0]
             if isinstance(first, ast.Constant) and isinstance(first.value, float):
                 self.add("float_uses", node, text=text(node))
-        if text(func) == "os.getenv" or (isinstance(func, ast.Name) and func.id in self.os_names and func.id == "getenv"):
+        if text(func) == "os.getenv" or (
+            isinstance(func, ast.Name) and func.id in self.os_names and func.id == "getenv"
+        ):
             self.add("env_reads", node, text=text(node))
         if name == "NewType":
             target = self.stack[-1] if self.stack else None
@@ -272,7 +276,7 @@ def bare_ignores(source: str) -> list[dict[str, object]]:
         comment = token.string
         for marker in ("type: ignore", "pyright: ignore"):
             at = comment.find(marker)
-            if at != -1 and not comment[at + len(marker):].startswith("["):
+            if at != -1 and not comment[at + len(marker) :].startswith("["):
                 found.append({"line": token.start[0], "text": comment})
     return found
 
