@@ -21,6 +21,7 @@ import sys
 SCALARS = {
     # the clock and the limits a flag sets
     "NOW", "CLAIM_TTL", "TICKET_TTL", "SLOTS", "MAX_WORKTREES", "MAX_OPEN_PRS",
+    "MAX_OPEN_PRS_PER_LOGIN",
     "MAX_CI_FIXES", "INTERVAL", "MAX_INTERVAL", "LIMIT", "PICKS", "RR_ALL",
     "ADDRESSED", "TOOL_CALLS", "HANDOFF", "FAIL_FAST", "DELETE", "TICKET",
     "POSITIONAL",

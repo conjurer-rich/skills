@@ -66,6 +66,11 @@
 #   --answer-label needs-answer                        --blocked-label blocked
 #   --review-label awaiting-review
 #   --max-worktrees 1        --max-open-prs 6          --land off|on
+#   --max-open-prs-per-login <n>
+#                            budget, status and next-action: also cap the counted
+#                            open PRs this login's delegator opened (delegated
+#                            drafts it authored) at n; --max-open-prs stays the
+#                            overall cap. Unset: no per-login cap
 #   --max-ci-fixes 2         status and pr: the Fix CI attempts a PR gets in all; past
 #                            them a red head stays idle and waits on the human
 #   --max-chains 1           lease only: the slots, so the delegator chains that run at once
@@ -159,6 +164,7 @@ SYNC_LABELS=0
 CLAIM_TTL=2700
 MAX_WORKTREES=1
 MAX_OPEN_PRS=6
+MAX_OPEN_PRS_PER_LOGIN=""
 MAX_CHAINS=1
 LEASE_LABEL="delegator-lease"
 LEASE_ISSUE=""
@@ -217,6 +223,7 @@ while [ $# -gt 0 ]; do
     --claim-ttl) CLAIM_TTL="${2:-}"; shift 2 ;;
     --max-worktrees) MAX_WORKTREES="${2:-}"; shift 2 ;;
     --max-open-prs) MAX_OPEN_PRS="${2:-}"; shift 2 ;;
+    --max-open-prs-per-login) MAX_OPEN_PRS_PER_LOGIN="${2:-}"; shift 2 ;;
     --max-chains) MAX_CHAINS="${2:-}"; shift 2 ;;
     --lease-label) LEASE_LABEL="${2:-}"; shift 2 ;;
     --lease-issue) LEASE_ISSUE="${2:-}"; shift 2 ;;
@@ -266,8 +273,8 @@ done
 [ "${#POSITIONAL[@]}" -gt 0 ] || usage
 COMMAND="${POSITIONAL[0]}"
 [ -n "$REPO" ] || [ "$COMMAND" = config ] || die "--repo <owner/repo> is required" 2
-case "$CLAIM_TTL$MAX_WORKTREES$MAX_OPEN_PRS$MAX_CHAINS$LEASE_ISSUE$WAIT$LIMIT$EVERY$INTERVAL$MAX_INTERVAL$TOOL_CALLS$ADDRESSED$TICKET$PR$TICKET_TTL$PICKS$MAX_CI_FIXES" in
-  *[!0-9]*) die "--claim-ttl, --max-worktrees, --max-open-prs, --max-chains, --lease-issue, --wait, --limit, --every, --interval, --max-interval, --tool-calls, --addressed, --ticket, --pr, --ticket-ttl, --picks and --max-ci-fixes take whole numbers" 2 ;;
+case "$CLAIM_TTL$MAX_WORKTREES$MAX_OPEN_PRS$MAX_OPEN_PRS_PER_LOGIN$MAX_CHAINS$LEASE_ISSUE$WAIT$LIMIT$EVERY$INTERVAL$MAX_INTERVAL$TOOL_CALLS$ADDRESSED$TICKET$PR$TICKET_TTL$PICKS$MAX_CI_FIXES" in
+  *[!0-9]*) die "--claim-ttl, --max-worktrees, --max-open-prs, --max-open-prs-per-login, --max-chains, --lease-issue, --wait, --limit, --every, --interval, --max-interval, --tool-calls, --addressed, --ticket, --pr, --ticket-ttl, --picks and --max-ci-fixes take whole numbers" 2 ;;
 esac
 [ -n "$TICKET_TTL" ] || die "--ticket-ttl takes a whole number" 2
 [ -n "$MAX_CI_FIXES" ] || die "--max-ci-fixes takes a whole number" 2
@@ -1461,25 +1468,38 @@ pr_json() {
 # (`ready_prs`) or is titled `[blocked]` (`blocked_prs`) has had that look,
 # or waits for an answer instead: it is reported and not counted. Every
 # other open PR counts, whoever wrote it.
+#
+# With --max-open-prs-per-login, <login> (the third argument) is the
+# delegator's login, and `login_open_prs` counts the delegated PRs among the
+# counted ones that it authored: each person's delegator counts only its own
+# PRs against that cap, while `max_open_prs` stays the overall cap.
 budget_json() {
   jq -nc --slurpfile w "$(json_file "$1")" --slurpfile prs "$(json_file "$2")" \
-    --argjson mw "$MAX_WORKTREES" --argjson mp "$MAX_OPEN_PRS" --arg p "$PREFIX" '
+    --argjson mw "$MAX_WORKTREES" --argjson mp "$MAX_OPEN_PRS" --arg p "$PREFIX" \
+    --argjson ml "${MAX_OPEN_PRS_PER_LOGIN:-null}" --arg login "${3:-}" '
     $w[0] as $w | $prs[0] as $prs
     | ($w.keep | length) as $active
     | [$prs[] | select(.headRefName | startswith($p))] as $ours
     | ([$ours[] | select(.title | startswith("[blocked]"))] | length) as $blocked
     | ([$ours[] | select((.title | startswith("[blocked]") | not) and (.isDraft | not))] | length) as $ready
     | (($prs | length) - $blocked - $ready) as $open
+    | ([$ours[] | select(.author == $login and .isDraft and (.title | startswith("[blocked]") | not))] | length) as $mine
     | {worktrees: $active, max_worktrees: $mw, open_prs: $open, max_open_prs: $mp,
-       ready_prs: $ready, blocked_prs: $blocked,
-       at_limit: ($active >= $mw or $open >= $mp)}'
+       ready_prs: $ready, blocked_prs: $blocked}
+    + (if $ml == null then {} else {login: $login, login_open_prs: $mine, max_open_prs_per_login: $ml} end)
+    + {at_limit: ($active >= $mw or $open >= $mp or ($ml != null and $mine >= $ml))}'
+}
+
+# The delegator login budget_json needs, only when a per-login cap is set.
+budget_login() {
+  [ -z "$MAX_OPEN_PRS_PER_LOGIN" ] || delegator_login
 }
 
 cmd_budget() {
   local worktrees prs
   worktrees="$(worktrees_json)"
   prs="$(open_prs)"
-  budget_json "$worktrees" "$prs" | jq -c --slurpfile w "$(json_file "$worktrees")" '{worktrees: $w[0], budget: .}'
+  budget_json "$worktrees" "$prs" "$(budget_login)" | jq -c --slurpfile w "$(json_file "$worktrees")" '{worktrees: $w[0], budget: .}'
 }
 
 cmd_issue() {
@@ -1602,7 +1622,7 @@ cmd_status() {
   done < <(printf '%s' "$prs" | jq -c --arg p "$PREFIX" --arg r "$ROUTING" --arg l "$login" '
     [.[] | select((.headRefName | startswith($p)) and ($r == "off" or .author == $l))] | sort_by(.createdAt) | .[]')
 
-  budget="$(budget_json "$worktrees" "$prs")"
+  budget="$(budget_json "$worktrees" "$prs" "$login")"
 
   synced=null
   if [ "$SYNC_LABELS" -eq 1 ]; then
@@ -1703,7 +1723,8 @@ sync_labels() {
 # chain's, is complete: `ticket` is null and the answer is as without one.
 #
 # With --picks <n> the answer also carries `picks`, the first n issues Pick
-# could take, in rank order, cut to the room left under max_open_prs, and
+# could take, in rank order, cut to the room left under max_open_prs (and
+# under max_open_prs_per_login, when set), and
 # `finish`, the PRs a Watch or Land pass would act on. A spawner
 # (scripts/delegate-fire) starts one chain for each pick.
 #
@@ -1719,7 +1740,9 @@ next_action_of() {
     $ticket[0] as $ticket
     | (.cycles // []) as $cycles
     | def budget_reason:
-      "budget at limit: \(.budget.worktrees)/\(.budget.max_worktrees) worktrees, \(.budget.open_prs)/\(.budget.max_open_prs) open PRs awaiting a first look";
+      "budget at limit: \(.budget.worktrees)/\(.budget.max_worktrees) worktrees, \(.budget.open_prs)/\(.budget.max_open_prs) open PRs awaiting a first look"
+      + (if .budget.max_open_prs_per_login == null then ""
+         else ", \(.budget.login_open_prs)/\(.budget.max_open_prs_per_login) of them opened by \(.budget.login)" end);
     def for_ticket($t):
       (first(.issues[] | select(.number == $t.issue)) // null) as $i
       | ($t.pr // (if $i.state == "delegated" then $i.pr else null end)) as $pr
@@ -1767,7 +1790,10 @@ next_action_of() {
     + (if $picks == null then {} else {
         picks: (if .budget.at_limit then []
                 else [.issues[] | select(.state == "free" or (.state == "held" and .criteria != null and .reason == null))
-                      | {number, title}][:([$picks, .budget.max_open_prs - .budget.open_prs] | min | [., 0] | max)] end),
+                      | {number, title}][:([$picks, .budget.max_open_prs - .budget.open_prs,
+                                             (if .budget.max_open_prs_per_login == null then $picks
+                                              else .budget.max_open_prs_per_login - .budget.login_open_prs end)]
+                                            | min | [., 0] | max)] end),
         finish: [.prs[] | select(.class == "needs-review" or .class == "ci-failing" or .class == "conflicted" or .class == "ready") | .number]}
       end)
     + (if $cycles == [] then {} else {cycles: $cycles} end)
@@ -2030,6 +2056,7 @@ cmd_config() {
       ["progress_label", "--progress-label"], ["answer_label", "--answer-label"],
       ["blocked_label", "--blocked-label"], ["review_label", "--review-label"],
       ["max_worktrees", "--max-worktrees"], ["max_open_prs", "--max-open-prs"],
+      ["max_open_prs_per_login", "--max-open-prs-per-login"],
       ["max_chains", "--max-chains"], ["claim_ttl", "--claim-ttl"], ["land", "--land"],
       ["assignee_routing", "--assignee-routing"], ["answer_review_requests", "--answer-review-requests"],
       ["max_ci_fixes", "--max-ci-fixes"] ] as $known

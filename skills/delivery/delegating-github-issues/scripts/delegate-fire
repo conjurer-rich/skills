@@ -83,7 +83,9 @@
 # itself is ignored. With `max_chains_per_login` set, a login whose lease
 # slots (counted by claim author) are at that cap is fired no pick;
 # `max_chains` stays the overall cap, and a run's unreserved fires count
-# against it. Each login gets one report line.
+# against it. With `max_open_prs_per_login` set, each login's gate counts
+# only the open PRs that login opened against it, and `max_open_prs` stays
+# the overall cap. Each login gets one report line.
 #
 # Run it from the project's checkout. The project's .claude/delegation.md
 # supplies the same parameters `/delegate` reads; without one it refuses to
@@ -118,6 +120,11 @@
 #   roster                the logins taking part, comma-separated
 #   max_chains_per_login  the most lease slots one login may hold before it
 #                         is fired no pick
+#   max_open_prs_per_login
+#                         the most open PRs awaiting a first look that one
+#                         login's delegator may have opened before it is
+#                         fired no pick; passed to the gate, which counts
+#                         only that login's PRs
 #   answer_review_requests
 #                         blocking|all, passed to the gate: which review-requests
 #                         findings need an answer (references/review.md step 3)
@@ -263,6 +270,7 @@ v="$(param rank_labels)" && [ -n "$v" ] && GATE_ARGS+=(--rank-labels "$(printf '
 v="$(param progress_label)" && [ -n "$v" ] && GATE_ARGS+=(--progress-label "$v")
 v="$(param max_worktrees)" && [ -n "$v" ] && GATE_ARGS+=(--max-worktrees "$v")
 v="$(param max_open_prs)" && [ -n "$v" ] && GATE_ARGS+=(--max-open-prs "$v")
+v="$(param max_open_prs_per_login)" && [ -n "$v" ] && GATE_ARGS+=(--max-open-prs-per-login "$v")
 v="$(param land)" && [ -n "$v" ] && GATE_ARGS+=(--land "$v")
 v="$(param max_ci_fixes)" && [ -n "$v" ] && GATE_ARGS+=(--max-ci-fixes "$v")
 v="$(param claim_ttl)" && [ -n "$v" ] && GATE_ARGS+=(--claim-ttl "$(ttl_seconds "$v")")
