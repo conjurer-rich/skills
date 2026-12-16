@@ -1,5 +1,16 @@
 # @conjurer-rich/skills
 
+## 6.9.0
+
+### Minor Changes
+
+- a5b4076: Add `agent-readiness`, adapted from Alfonso Graziano's `aine-readiness-analyzer` (MIT): a read-only audit of how ready a repository is for AI coding agents, answering 46 evidence-backed checks into a report and ranking the fixes. It asks before writing into a repo you do not own, names the craft skill for each high-priority fix, and offers a client-facing write-up. The weekly upstream watch now follows `alfonsograziano/skills` too. The README now shows how to install one skill on its own, without the plugin.
+- cb5b238: delegating-github-issues: a new `max_open_prs_per_login` setting caps the open PRs awaiting a first look per person, as `max_chains_per_login` caps chains. Each person's delegator counts only the delegated drafts its own login opened (not ready or `[blocked]` ones), and stops picking new work once it has that many; `max_open_prs` stays the cap for the whole repository. It applies to `/delegate`, `delegate-loop` and `delegate-fire`, whose gate names it in the idle reason (`2/2 of them opened by <login>`). Unset, nothing changes.
+
+### Patch Changes
+
+- f872040: Shorten the ten longest skill descriptions (xstate, tdd, react-performance, bff-entry-points, observability, refactoring, structure-codebase, specification, planning, refactor-scan) to under ~540 characters each, so the skill listing truncates less and keeps each skill's triggers in view. The detail that left the descriptions remains in each skill's body.
+
 ## 6.8.1
 
 ### Patch Changes
