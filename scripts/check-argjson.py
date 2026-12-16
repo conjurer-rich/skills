@@ -26,6 +26,7 @@ SCALARS = {
     "SLOTS",
     "MAX_WORKTREES",
     "MAX_OPEN_PRS",
+    "MAX_OPEN_PRS_PER_LOGIN",
     "MAX_CI_FIXES",
     "INTERVAL",
     "MAX_INTERVAL",

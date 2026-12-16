@@ -123,6 +123,7 @@ cat > "$TMP/delegation.md" << 'MD'
 | `label` | `agent-ready` |
 | `rank_labels` | `p1`, `p2` |
 | `max_worktrees` | 2 |
+| `max_open_prs_per_login` | 3 |
 | `claim_ttl` | 45 minutes |
 | `land` | on |
 | `walkthrough` | off |
@@ -139,12 +140,12 @@ preflight: `pnpm lint --fix`
 MD
 out="$(PATH="$FIXTURES/bin:$PATH" "$STATUS" config --settings "$TMP/delegation.md")"
 check "config prints the Parameters table as one JSON object" "$out" \
-  '.parameters == {"label": "agent-ready", "rank_labels": "p1, p2", "max_worktrees": "2", "claim_ttl": "45 minutes", "land": "on", "walkthrough": "off"}'
+  '.parameters == {"label": "agent-ready", "rank_labels": "p1, p2", "max_worktrees": "2", "max_open_prs_per_login": "3", "claim_ttl": "45 minutes", "land": "on", "walkthrough": "off"}'
 check "config reads only the Parameters section" "$out" '.parameters.label == "agent-ready"'
 check "config carries the preflight line and whether a Verification scope section exists" "$out" \
   '.preflight == "pnpm lint --fix" and .verification_scope == true'
 check "config turns the parameters it knows into delegate-status flags" "$out" \
-  '.flags == ["--label", "agent-ready", "--rank-labels", "p1,p2", "--max-worktrees", "2", "--claim-ttl", "2700", "--land", "on"]'
+  '.flags == ["--label", "agent-ready", "--rank-labels", "p1,p2", "--max-worktrees", "2", "--max-open-prs-per-login", "3", "--claim-ttl", "2700", "--land", "on"]'
 if [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" -eq 1 ]; then pass "config prints one line"; else fail "config prints one line"; fi
 rc=0
 PATH="$FIXTURES/bin:$PATH" "$STATUS" config --settings "$TMP/missing.md" > /dev/null 2>&1 || rc=$?
@@ -358,6 +359,26 @@ jq '(.[] | select(.number == 25) | .title) |= "[blocked] " + .' "$FAKE_STATE/prs
 mv "$FAKE_STATE/prs.tmp" "$FAKE_STATE/prs.json"
 out="$(run budget --max-worktrees 5 || true)"
 check "a PR from another author is counted whatever its title or draft state" "$out" '.budget.open_prs == 3 and .budget.blocked_prs == 1'
+# max_open_prs_per_login: each login's delegator counts only the delegated
+# drafts it opened; ready, [blocked] and other logins' PRs do not count.
+use status
+jq '(.[] | select(.number == 20 or .number == 23 or .number == 21) | .user) |= {login: "mallory"}
+    | (.[] | select(.number == 24) | .user) |= {login: "trent"}' "$FAKE_STATE/prs.json" > "$FAKE_STATE/prs.tmp"
+mv "$FAKE_STATE/prs.tmp" "$FAKE_STATE/prs.json"
+out="$(DELEGATE_STATUS_LOGIN=mallory run budget --max-worktrees 5 --max-open-prs-per-login 3)"
+check "max_open_prs_per_login counts only the login's own delegated drafts" "$out" \
+  '.budget.login == "mallory" and .budget.login_open_prs == 2 and .budget.max_open_prs_per_login == 3 and .budget.open_prs == 4 and (.budget.at_limit | not)'
+out="$(DELEGATE_STATUS_LOGIN=mallory run budget --max-worktrees 5 --max-open-prs-per-login 2)"
+check "the login's own PRs reach max_open_prs_per_login" "$out" '.budget.login_open_prs == 2 and .budget.at_limit'
+out="$(DELEGATE_STATUS_LOGIN=trent run budget --max-worktrees 5 --max-open-prs-per-login 2)"
+check "another login's delegator is not held back by them" "$out" '.budget.login_open_prs == 1 and (.budget.at_limit | not)'
+: > "$FAKE_STATE/calls.log"
+out="$(run budget --max-worktrees 5)"
+check "without max_open_prs_per_login the budget has no per-login fields" "$out" '.budget | has("login_open_prs") | not'
+check_not_called "api user" "budget without max_open_prs_per_login never asks for the login"
+out="$(DELEGATE_STATUS_LOGIN=mallory run status --max-worktrees 5 --max-open-prs-per-login 2 --land on)"
+check "status counts the per-login cap too" "$out" '.budget.login_open_prs == 2 and .budget.at_limit'
+
 use status
 out="$(run status --max-worktrees 5 --max-open-prs 6 --land on)"
 
@@ -1344,6 +1365,15 @@ check "--picks lists no more than asked" "$(run next-action --from "$TMP/status.
 check "--picks lists the PRs a chain-less session would finish" \
   "$(run next-action --from "$TMP/status.json" --picks 2)" '.finish == [4, 6]'
 check "--picks leaves the action as it was" "$(run next-action --from "$TMP/status.json" --picks 2)" '.action == "watch"'
+printf '%s' "$picks_status" | jq '.budget += {login: "mallory", login_open_prs: 2, max_open_prs_per_login: 3}' > "$TMP/status-login.json"
+check "--picks is cut to the room under max_open_prs_per_login too" \
+  "$(run next-action --from "$TMP/status-login.json" --picks 10)" '[.picks[].number] == [9]'
+printf '%s' "$picks_status" | jq '.budget += {login: "mallory", login_open_prs: 3, max_open_prs_per_login: 3, at_limit: true}' > "$TMP/status-login.json"
+check "a login at max_open_prs_per_login has no picks" \
+  "$(run next-action --from "$TMP/status-login.json" --picks 10)" '.picks == []'
+check "a login at max_open_prs_per_login is idle and the reason names it" \
+  "$(from_status '{"prs": [], "pick": {"number": 9}, "counts": {}, "budget": {"worktrees": 0, "max_worktrees": 1, "open_prs": 3, "max_open_prs": 6, "login": "mallory", "login_open_prs": 3, "max_open_prs_per_login": 3, "at_limit": true}}')" \
+  '.action == "idle" and .reasons[0] == "budget at limit: 0/1 worktrees, 3/6 open PRs awaiting a first look, 3/3 of them opened by mallory"'
 check "without --picks there are no picks" "$(run next-action --from "$TMP/status.json")" 'has("picks") | not'
 printf '%s' "$picks_status" | jq '.budget.at_limit = true' > "$TMP/status.json"
 check "--picks lists none at the budget limit" "$(run next-action --from "$TMP/status.json" --picks 5)" '.picks == []'

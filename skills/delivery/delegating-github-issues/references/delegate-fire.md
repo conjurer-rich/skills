@@ -23,13 +23,13 @@ Without a reserve token the script fires at most once per run:
 
 Before a `watch` or `land` fire, the gate re-reads the live claim on each PR it would finish with `delegate-status holder <n>`, the rule `claim` decides by, and leaves out the claimed ones. A Ready click both starts the workflow and wakes the PR's own subscribed session, which claims the PR to land it, so the first read can be stale by the time the gate fires. With every such PR claimed it fires nothing and reports `claimed (PR #N by <session>)`, unless a pick has a free slot, when it fires for the pick instead. A session started for a PR another session holds could only see the claim and stop.
 
-It reads the same parameters `/delegate` does from the project's `.claude/delegation.md` (`label`, `rank_labels`, `branch_prefix`, `progress_label`, `max_worktrees`, `max_open_prs`, `land`, `claim_ttl`, `max_chains`, `assignee_routing`, `answer_review_requests` and `rereview`), plus `weekdays_only` and, for a team, `roster`, `max_chains_per_login` and `rereview_command` (**Team setup** below), and refuses to run without that file.
+It reads the same parameters `/delegate` does from the project's `.claude/delegation.md` (`label`, `rank_labels`, `branch_prefix`, `progress_label`, `max_worktrees`, `max_open_prs`, `land`, `claim_ttl`, `max_chains`, `assignee_routing`, `answer_review_requests` and `rereview`), plus `max_open_prs_per_login`, `weekdays_only` and, for a team, `roster`, `max_chains_per_login` and `rereview_command` (**Team setup** below), and refuses to run without that file.
 
 ### Filling every free slot
 
 With a reserve token (`--reserve`, the `reserve-token` secret below) one run starts a chain for every free slot that has work, so an emptied lease refills in one run, not one slot per run:
 
-1. `next-action --picks <max_chains>` lists the eligible issues no chain holds, in rank order, cut to the room left under `max_open_prs`, and the PRs a chain-less session would finish.
+1. `next-action --picks <max_chains>` lists the eligible issues no chain holds, in rank order, cut to the room left under `max_open_prs` (and under `max_open_prs_per_login`, when set), and the PRs a chain-less session would finish.
 2. For each listed issue, up to the lease's free slots, the gate names a new session with 8 random hex characters, runs `lease take` and `ticket set <n>` in that name, and fires with the hand-off line `Delegator hand-off from delegate-fire; session name <name>; ticket #<n> chain <name>.` The session starts holding its slot and its issue, as a hand-off successor does (`references/handoff.md`), so two sessions started together never race for one issue, and a run a minute later sees both as taken. When another chain took the issue first, the gate releases the slot and skips it; when the lease filled first, it stops.
 3. When `finish` names PRs, it re-reads their claims as the one fire does, then fires one more session, holding nothing, to finish those no session has claimed. It runs as the one-fire `watch` or `land` fire does.
 
@@ -128,6 +128,8 @@ The timeline read that finds an issue's labeller (`GET /repos/{owner}/{repo}/iss
 
 **Slots.** `max_chains` stays one pool for the whole team: claims and slots work across logins. Each login's gate sees the free slots left after the logins gated before it in the same run, counting a fire this run made without reserving as a slot taken. With `max_chains_per_login` set, the gate counts live lease slots by their comment's author and fires no pick for a login already at that many (`cap`); a login at its cap still gets a watch or land fire, since the lease caps new work, never finishing.
 
+**Open PRs.** `max_open_prs` stays one count for the whole team. With `max_open_prs_per_login` set, each login's gate also counts the delegated drafts awaiting a first look that its login opened, and fires no pick for a login already at that many; the reason names it (`1/1 of them opened by <login>`). Like `max_chains_per_login`, it caps new work only: watch and land fires go ahead. Without a roster it caps the one delegator's own PRs the same way, which needs `DELEGATE_STATUS_LOGIN` in GitHub Actions (the reusable workflow sets it).
+
 **Reserving.** A login reserves its slots and issues, as `--reserve` does, only when its entry in the triggers secret has a `reserve_token`, a token of that login (scoped as in step 4 of **Setup**). Without one, that login gets at most one fire per run. The workflow's `reserve-token` secret is not used with a roster.
 
 ### Setting it up
@@ -150,6 +152,7 @@ The timeline read that finds an issue's labeller (`GET /repos/{owner}/{repo}/iss
    | `assignee_routing` | on |
    | `max_chains` | 4 |
    | `max_chains_per_login` | 2 |
+   | `max_open_prs_per_login` | 3 |
    ```
 
 4. **The caller workflow**, as below. It differs from the single-login one in its `issues: write` permission and the `triggers` secret.

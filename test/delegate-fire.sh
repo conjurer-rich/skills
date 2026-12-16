@@ -63,6 +63,7 @@ setup() {
 | `max_worktrees` | 2 |
 | `max_chains` | 3 |
 | `max_open_prs` | 6 |
+| `max_open_prs_per_login` | 2 |
 | `land` | on |
 | `claim_ttl` | 4 hours |
 EOF
@@ -167,6 +168,7 @@ expect "the label reaches the gate" grep -q -- '^next-action .*--label ready-for
 expect "rank labels reach the gate without spaces" grep -q -- '--rank-labels p1,p2' <<< "$calls"
 expect "max_worktrees reaches the gate" grep -q -- '--max-worktrees 2' <<< "$calls"
 expect "max_open_prs reaches the gate" grep -q -- '--max-open-prs 6' <<< "$calls"
+expect "max_open_prs_per_login reaches the gate" grep -q -- '^next-action .*--max-open-prs-per-login 2' <<< "$calls"
 expect "land reaches the gate" grep -q -- '--land on' <<< "$calls"
 expect "claim_ttl reaches the gate in seconds" grep -q -- '--claim-ttl 14400' <<< "$calls"
 expect "max_chains reaches the lease" grep -q -- '^lease status .*--max-chains 3' <<< "$calls"

@@ -15,7 +15,7 @@ The calling command supplies these; defaults apply when it does not, and keep th
 |---|---|---|
 | `label` | `agent-ready` | Only issues with this label are eligible |
 | `rank_labels` | `p1`, `p2` | Higher rank first; unranked last |
-| `max_worktrees` | 1 | Active `<branch_prefix>` worktrees. |
+| `max_worktrees` | 1 | Active `<branch_prefix>` worktrees |
 | `max_chains` | 1 | Chains (a Run and successors) at once: slots on the `delegator-lease` issue; a Run beyond only finishes. The WIP limit; `max_worktrees` caps a checkout |
 | `max_open_prs` | 6 | Open PRs awaiting a first look |
 | `branch_prefix` | `delegated/` | Prefix of every delegated branch |
@@ -40,7 +40,7 @@ The calling command supplies these; defaults apply when it does not, and keep th
 | `claim_ttl` | 45 minutes | A claim with no heartbeat for this long lapses, and another session may take the item |
 | `progress_label` | `in-progress` | On an item only during a live claim on it, never for a ticket alone |
 | `answer_label`, `blocked_label`, `review_label` | `needs-answer`, `blocked`, `awaiting-review` | Derived, ticketed issues too: human must answer; blocked; PR to review |
-| `assignee_routing`, `roster`, `max_chains_per_login`, `rereview`, `answer_review_requests` | off, none, none, off, `blocking` | `references/delegate-fire.md` |
+| `assignee_routing`, `roster`, `max_chains_per_login`, `max_open_prs_per_login`, `rereview`, `answer_review_requests` | off, none, none, none, off, `blocking` | `references/delegate-fire.md` |
 
 A project's **Verification scope** section replaces the `pre_pr_gate`'s complete-suite rule (`references/tiers.md`).
 
@@ -58,7 +58,7 @@ Several delegator sessions can run at once, so a session claims an issue (Work) 
 
 **`delegate-status`.** `scripts/delegate-status`, in this skill's directory, runs the claims and every fixed query and prints one JSON line. Run it from the main checkout with `--repo <owner>/<repo> --session <session>` and the `flags` that `delegate-status config` printed, kept in `run-state.json`. Keep claim ids in `claims.json` in the run's scratch directory. On a non-zero exit, report its last line and stop.
 
-- **Claim.** `claim <n>` prints `won` with the `id` (and `open_pr` when a delegated PR is open for the issue). When another session holds a live claim, it posts nothing, prints `lost` with the `holder` and exits 4; in a race, the loser deletes its own claim comment and exits 4. On exit 4, stop work on the item, never retry or take over. It reuses this session's live claim, so a session never claims an item twice. The winner adds the label, creating it if missing; Never `--force`.
+- **Claim.** `claim <n>` prints `won` with the `id` (and `open_pr` when a delegated PR is open for the issue). When another session holds a live claim, it posts nothing, prints `lost` with the `holder` and exits 4; in a race, the loser deletes its own claim comment and exits 4. On exit 4, stop work on the item, never retry or take over. It reuses this session's live claim, so a session never claims an item twice. The winner adds the label, creating it if absent. Never `--force`.
 - **Heartbeat.** After a won claim, run `heartbeat <n> <id>` as a background task until you release. It renews every 15 minutes; exit 4 means the claim is lost: stop work on the item.
 - **Confirm.** `confirm <n> <id>` prints `live` or `lost`. Confirm before any push, PR creation or merge. On `lost`, write nothing more to the item, report it lost to the holder, and leave staged work in the worktree.
 - **Renew.** `renew <n> <id>` confirms, then rewrites the claim's first line to end `renewed <UTC time>`. A lapsed claim keeps its low id, so renewing it blindly would take the item from whoever claimed it since: a lapsed claim prints `lost` and nothing is written. Renew in place of Confirm before every push and before a hand-off; without a heartbeat, also before each long step (Work steps 6–9, Review step 5, Land steps 5 and 7, Sync steps 3 and 4).
@@ -79,7 +79,7 @@ Either way, follow `references/handoff.md`. It then follows **Hand-off**, under 
 
 ## Entry points
 
-Read only the reference files for the entry point you run. Paths are relative to this skill's directory.
+Read only your entry point's reference files. Paths are relative to this skill.
 
 | Entry point | Read |
 |---|---|
