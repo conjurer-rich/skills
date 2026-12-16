@@ -96,8 +96,8 @@ require_before() {
 has_forbidden_vitest_claim() {
   local file="$1"
 
-  grep -Eiv -- '(does not|do not|never|not limited to)' "$file" |
-    grep -Eiq -- \
+  grep -Eiv -- '(does not|do not|never|not limited to)' "$file" \
+    | grep -Eiq -- \
       '(--changed[^.]{0,160}(continuously|on every save|after every save)[^.]{0,160}(recomput|re-evaluat)|(continuously|on every save|after every save)[^.]{0,160}(recomput|re-evaluat)[^.]{0,160}(VCS|Git|--changed)|later (watch )?reruns[^.]{0,120}(only|limited to)[^.]{0,120}tests? (that )?(ran|executed) initially)'
 }
 

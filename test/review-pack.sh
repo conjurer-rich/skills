@@ -54,7 +54,7 @@ pack() {
 
 # section <heading> <file>: the lines under "## <heading>" up to the next "## ".
 section() {
-  awk -v h="## $1" '$0 == h { on = 1; next } /^## / { on = 0 } on' "$2" 2>/dev/null || true
+  awk -v h="## $1" '$0 == h { on = 1; next } /^## / { on = 0 } on' "$2" 2> /dev/null || true
 }
 
 # --- The pack holds the staged diff, the diffstat and the summary ----------
@@ -306,7 +306,7 @@ STUBS="$TMP/bsd-stubs"
 mkdir -p "$STUBS"
 for tool in tail head sed sort cut tr uniq; do
   real="$(command -v "$tool")"
-  cat > "$STUBS/$tool" <<EOF
+  cat > "$STUBS/$tool" << EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
   case "\$a" in
@@ -390,7 +390,7 @@ fi
 GIT_STUBS="$TMP/git-stubs"
 mkdir -p "$GIT_STUBS"
 real_git="$(command -v git)"
-cat > "$GIT_STUBS/git" <<EOF
+cat > "$GIT_STUBS/git" << EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
   case "\$a" in

@@ -91,7 +91,7 @@ else
 fi
 
 fresh_copy
-python3 - "$work/repo" <<'PY'
+python3 - "$work/repo" << 'PY'
 import re, sys
 from pathlib import Path
 ask = Path(sys.argv[1]) / "skills/delivery/ask/SKILL.md"
@@ -142,7 +142,7 @@ sed -i.bak 's/`adr` agent \*(Claude Code)\*/`adr` agent/g' "$work/repo/skills/de
 expect_failure "a claude-only item the router does not mark is caught" check-portability.py "ask: adr is claude-only but is never marked *(Claude Code)*"
 
 fresh_copy
-python3 - "$work/repo" <<'PY'
+python3 - "$work/repo" << 'PY'
 import json, sys
 from pathlib import Path
 p = Path(sys.argv[1]) / "portability.json"

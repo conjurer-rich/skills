@@ -3,7 +3,6 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from ticket_desk.main import build_app
 from ticket_desk.tickets import Priority, Status, Ticket
 from ticket_desk.web import Request
@@ -42,19 +41,13 @@ def test_defaults_when_nothing_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_uses_the_configured_threshold_and_team(monkeypatch: pytest.MonkeyPatch) -> None:
-    body = overdue(
-        monkeypatch, TICKET_DESK_OVERDUE_MINUTES="30", TICKET_DESK_ESCALATION_TEAM="tier-2"
-    )
+    body = overdue(monkeypatch, TICKET_DESK_OVERDUE_MINUTES="30", TICKET_DESK_ESCALATION_TEAM="tier-2")
 
     assert body == {"team": "tier-2", "ticket_ids": ["t-old", "t-mid"]}
 
 
-@pytest.mark.parametrize(
-    "value", ["soon", "0", "-5", "1.5"], ids=["word", "zero", "negative", "fraction"]
-)
-def test_refuses_to_start_with_a_bad_threshold(
-    monkeypatch: pytest.MonkeyPatch, value: str
-) -> None:
+@pytest.mark.parametrize("value", ["soon", "0", "-5", "1.5"], ids=["word", "zero", "negative", "fraction"])
+def test_refuses_to_start_with_a_bad_threshold(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
     clear(monkeypatch)
     monkeypatch.setenv("TICKET_DESK_OVERDUE_MINUTES", value)
 

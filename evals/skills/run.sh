@@ -45,13 +45,13 @@ fi
 
 cd "$SCRIPT_DIR"
 SKILL_EVAL_WORKSPACE="$WORKSPACE" \
-SKILL_EVAL_MODEL="${SKILL_EVAL_MODEL:-sonnet}" \
-PROMPTFOO_DISABLE_TELEMETRY=1 \
+  SKILL_EVAL_MODEL="${SKILL_EVAL_MODEL:-sonnet}" \
+  PROMPTFOO_DISABLE_TELEMETRY=1 \
   ./node_modules/.bin/promptfoo eval \
-    -c promptfooconfig.yaml \
-    --no-cache \
-    -o "$RESULTS_DIR/latest.json" \
-    "$@" && status=0 || status=$?
+  -c promptfooconfig.yaml \
+  --no-cache \
+  -o "$RESULTS_DIR/latest.json" \
+  "$@" && status=0 || status=$?
 
 echo ""
 node "$SCRIPT_DIR/report.mjs" "$RESULTS_DIR/latest.json"

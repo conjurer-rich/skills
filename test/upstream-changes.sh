@@ -54,10 +54,10 @@ echo v2 > "$up/README.md"
 git_in "$up" commit -qam "readme only"
 head="$(git -C "$up" rev-parse HEAD)"
 
-cat > "$work/sources.json" <<EOF
+cat > "$work/sources.json" << EOF
 {"sources": [{"repo": "example/skills", "branch": "main", "paths": ["skills/engineering"], "baseline": "$baseline"}]}
 EOF
-cat > "$work/skill-map.json" <<'EOF'
+cat > "$work/skill-map.json" << 'EOF'
 {"example/skills": {"code-review": "review", "setup-matt-pocock-skills": null}}
 EOF
 

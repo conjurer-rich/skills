@@ -1,0 +1,9 @@
+# Lint and format settings for the repository's Python (scripts/, evals/).
+# test/lint.sh runs `ruff check` and `ruff format --check` with these.
+line-length = 120
+target-version = "py310"
+# Eval fixtures are inputs shown to a model: editing them changes the evals.
+extend-exclude = ["evals/skills/fixtures"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B"]

@@ -51,7 +51,7 @@ setup() {
   mkdir -p "$W/bin" "$W/project/.claude"
   git init -q "$W/project"
   git -C "$W/project" remote add origin https://github.com/acme/widgets.git
-  cat > "$W/project/.claude/delegation.md" <<'EOF'
+  cat > "$W/project/.claude/delegation.md" << 'EOF'
 # Delegation
 
 ## Parameters
@@ -66,7 +66,7 @@ setup() {
 | `land` | on |
 | `claim_ttl` | 4 hours |
 EOF
-  cat > "$W/bin/delegate-status" <<'EOF'
+  cat > "$W/bin/delegate-status" << 'EOF'
 #!/usr/bin/env bash
 printf '%s login=%s\n' "$*" "${DELEGATE_STATUS_LOGIN:-}" >> "$W/status.calls"
 printf '%s %s token=%s\n' "$1" "$2" "${GH_TOKEN:-}" >> "$W/tokens"
@@ -105,7 +105,7 @@ case "$1 $2" in
   *) echo "unexpected call: $*" >&2; exit 2 ;;
 esac
 EOF
-  cat > "$W/bin/curl" <<'EOF'
+  cat > "$W/bin/curl" << 'EOF'
 #!/usr/bin/env bash
 { for a in "$@"; do printf '[%s] ' "$a"; done; printf '\n'; } >> "$W/curl.calls"
 [ -f "$W/curl-fails" ] && { echo '{"error":"unauthorized"}'; exit 22; }
@@ -690,7 +690,10 @@ TRIGGERS="not json" refuse "triggers that are not JSON are refused" tfire --even
 team
 touch "$W/summary" "$W/output"
 echo "$pick" > "$W/action-alice"
-(export GITHUB_STEP_SUMMARY="$W/summary" GITHUB_OUTPUT="$W/output"; tfire --event schedule)
+(
+  export GITHUB_STEP_SUMMARY="$W/summary" GITHUB_OUTPUT="$W/output"
+  tfire --event schedule
+)
 expect "each login's line goes to the step summary" bash -c 'grep -q "delegate-fire: alice: fired" "$1" && grep -q "delegate-fire: bob: idle" "$1"' _ "$W/summary"
 expect "fired=true when any login fired" grep -qx "fired=true" "$W/output"
 

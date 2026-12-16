@@ -59,7 +59,9 @@ def main():
     seen = set(re.findall(r"craft:([a-z0-9-]+)", prompt))
     expected = expected_skills()
     problems = [f"Codex does not offer {name}" for name in sorted(expected - seen)]
-    problems += [f"Codex offers {name} on its own, but it is claude-only or user-invoked" for name in sorted(seen - expected)]
+    problems += [
+        f"Codex offers {name} on its own, but it is claude-only or user-invoked" for name in sorted(seen - expected)
+    ]
     for problem in problems:
         print(problem)
     if problems:

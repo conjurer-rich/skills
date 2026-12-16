@@ -113,7 +113,7 @@ fi
 # A session re-read .claude/delegation.md after every compaction and hand-off.
 # config parses it once into one JSON line the session keeps in
 # run-state.json, with the delegate-status flags its parameters set.
-cat > "$TMP/delegation.md" <<'MD'
+cat > "$TMP/delegation.md" << 'MD'
 # Delegation settings
 
 ## Parameters
@@ -146,10 +146,12 @@ check "config carries the preflight line and whether a Verification scope sectio
 check "config turns the parameters it knows into delegate-status flags" "$out" \
   '.flags == ["--label", "agent-ready", "--rank-labels", "p1,p2", "--max-worktrees", "2", "--claim-ttl", "2700", "--land", "on"]'
 if [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" -eq 1 ]; then pass "config prints one line"; else fail "config prints one line"; fi
-rc=0; PATH="$FIXTURES/bin:$PATH" "$STATUS" config --settings "$TMP/missing.md" > /dev/null 2>&1 || rc=$?
+rc=0
+PATH="$FIXTURES/bin:$PATH" "$STATUS" config --settings "$TMP/missing.md" > /dev/null 2>&1 || rc=$?
 if [ "$rc" -eq 2 ]; then pass "config without a settings file exits 2"; else fail "config without a settings file exits 2 (exit $rc)"; fi
 printf '## Parameters\n\n| `claim_ttl` | soon |\n' > "$TMP/bad.md"
-rc=0; PATH="$FIXTURES/bin:$PATH" "$STATUS" config --settings "$TMP/bad.md" > /dev/null 2>&1 || rc=$?
+rc=0
+PATH="$FIXTURES/bin:$PATH" "$STATUS" config --settings "$TMP/bad.md" > /dev/null 2>&1 || rc=$?
 if [ "$rc" -eq 2 ]; then pass "config refuses a claim_ttl that is not a duration"; else fail "config refuses a claim_ttl that is not a duration (exit $rc)"; fi
 
 # ---------------------------------------------------------------- claim
@@ -622,7 +624,8 @@ check "a new red head after a round is CI failing again" "$(run pr 24 --land on 
 ci_comment 'Fixed test in h24b. <!-- delegator ci-fix: h23x fixed --> <!-- delegator -->'
 check "after --max-ci-fixes rounds a red head waits on the human" "$(run pr 24 --land on || true)" '.class == "idle" and .ci_rounds == 2'
 check "--max-ci-fixes raises the cap" "$(run pr 24 --land on --max-ci-fixes 3 || true)" '.class == "ci-failing"'
-rc=0; run pr 24 --max-ci-fixes two > /dev/null 2>&1 || rc=$?
+rc=0
+run pr 24 --max-ci-fixes two > /dev/null 2>&1 || rc=$?
 if [ "$rc" -eq 2 ]; then pass "--max-ci-fixes takes a whole number"; else fail "--max-ci-fixes takes a whole number (exit $rc)"; fi
 
 use status
@@ -1090,7 +1093,10 @@ check "next-action carries the cycles" "$out" '.cycles == [[1, 2, 3], [85, 86]]'
 check "an idle gate tells the human to break each cycle, once" "$out" \
   '.action == "idle" and (.reasons | index("issues #85 and #86 block each other: remove one of the links")) and (.reasons | index("issues #1, #2 and #3 block each other in a loop: remove one of the links"))'
 check "next-action without cycles carries no cycles key" \
-  "$(printf '%s' "$cycle_status" | jq '.cycles = []' > "$TMP/status.json"; run next-action --from "$TMP/status.json")" 'has("cycles") | not'
+  "$(
+    printf '%s' "$cycle_status" | jq '.cycles = []' > "$TMP/status.json"
+    run next-action --from "$TMP/status.json"
+  )" 'has("cycles") | not'
 
 # ---------------------------------------------------------------- derived labels
 
@@ -1361,61 +1367,118 @@ waiting31='[{"number": 31, "state": "waiting-on-human", "reason": "question-unan
 other_review='{"number": 20, "class": "needs-review"}'
 
 check "a conflicted ticket PR is Watch work, and no other PR is" \
-  "$(printf '%s' "$(ticket_status "[$other_review, {\"number\": 4, \"class\": \"conflicted\"}]" '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31 --pr 4)" \
+  "$(
+    printf '%s' "$(ticket_status "[$other_review, {\"number\": 4, \"class\": \"conflicted\"}]" '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31 --pr 4
+  )" \
   '.action == "watch" and .reasons == ["PR #4 has a merge conflict"] and .ticket == {"issue": 31, "pr": 4}'
 check "a ticket PR another session holds is idle, and says who holds it" \
-  "$(printf '%s' "$(ticket_status "[$other_review, {\"number\": 4, \"class\": \"claimed\", \"holder\": \"$OTHER\"}]" '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31 --pr 4)" \
+  "$(
+    printf '%s' "$(ticket_status "[$other_review, {\"number\": 4, \"class\": \"claimed\", \"holder\": \"$OTHER\"}]" '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31 --pr 4
+  )" \
   ".action == \"idle\" and .reasons == [\"PR #4 is claimed by $OTHER\"]"
 check "a ticket issue another session holds is idle, and says who holds it" \
-  "$(printf '%s' "$(ticket_status "[$other_review]" "[{\"number\": 31, \"state\": \"claimed\", \"holder\": \"$OTHER\"}, {\"number\": 9, \"state\": \"free\"}]")" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31)" \
+  "$(
+    printf '%s' "$(ticket_status "[$other_review]" "[{\"number\": 31, \"state\": \"claimed\", \"holder\": \"$OTHER\"}, {\"number\": 9, \"state\": \"free\"}]")" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31
+  )" \
   ".action == \"idle\" and .reasons == [\"issue #31 is claimed by $OTHER\"] and .ticket == {\"issue\": 31, \"pr\": null}"
 check "a ticket issue waiting on the human is idle: the chain waits on its ticket, never picks" \
-  "$(printf '%s' "$(ticket_status "[$other_review]" "$waiting31")" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31)" \
+  "$(
+    printf '%s' "$(ticket_status "[$other_review]" "$waiting31")" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31
+  )" \
   '.action == "idle" and .reasons == ["waiting on ticket #31"]'
 check "an idle ticket PR waits on its ticket" \
-  "$(printf '%s' "$(ticket_status '[{"number": 4, "class": "idle"}]' '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31 --pr 4)" \
+  "$(
+    printf '%s' "$(ticket_status '[{"number": 4, "class": "idle"}]' '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31 --pr 4
+  )" \
   '.action == "idle" and .reasons == ["waiting on ticket #31"]'
 check "a ticket PR that needs review is Watch work" \
-  "$(printf '%s' "$(ticket_status '[{"number": 4, "class": "needs-review"}]' '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31 --pr 4)" \
+  "$(
+    printf '%s' "$(ticket_status '[{"number": 4, "class": "needs-review"}]' '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31 --pr 4
+  )" \
   '.action == "watch" and .reasons == ["PR #4 needs review"]'
 check "a Ready ticket PR is Land work" \
-  "$(printf '%s' "$(ticket_status "[$other_review, {\"number\": 4, \"class\": \"ready\"}]" '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31 --pr 4)" \
+  "$(
+    printf '%s' "$(ticket_status "[$other_review, {\"number\": 4, \"class\": \"ready\"}]" '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31 --pr 4
+  )" \
   '.action == "land" and .reasons == ["PR #4 is marked ready"]'
 check "a ticket issue the human answered is resumed as Pick work on that issue" \
-  "$(printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "free", "criteria": "body"}, {"number": 9, "state": "free"}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31)" \
+  "$(
+    printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "free", "criteria": "body"}, {"number": 9, "state": "free"}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31
+  )" \
   '.action == "pick" and .issue == 31 and .reasons == ["ticket #31 can be resumed"]'
 check "a held ticket issue with criteria is resumed" \
-  "$(printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "held", "criteria": "confirmed"}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31)" \
+  "$(
+    printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "held", "criteria": "confirmed"}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31
+  )" \
   '.action == "pick" and .issue == 31'
 check "a resumable ticket over budget is idle, and says why" \
-  "$(printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "free", "criteria": "body"}]' "$budget_full")" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31)" \
+  "$(
+    printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "free", "criteria": "body"}]' "$budget_full")" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31
+  )" \
   '.action == "idle" and (.reasons[0] | startswith("budget at limit"))'
 check "a ticket whose issue gained its PR records the PR" \
-  "$(printf '%s' "$(ticket_status '[{"number": 4, "class": "idle"}]' '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31)" \
+  "$(
+    printf '%s' "$(ticket_status '[{"number": 4, "class": "idle"}]' '[{"number": 31, "state": "delegated", "pr": 4}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31
+  )" \
   '.ticket == {"issue": 31, "pr": 4} and .action == "idle"'
 check "a ticket whose PR merged or closed is complete, and the chain picks again" \
-  "$(printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "free", "criteria": "body"}, {"number": 9, "state": "free"}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31 --pr 4)" \
+  "$(
+    printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "free", "criteria": "body"}, {"number": 9, "state": "free"}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31 --pr 4
+  )" \
   '.ticket == null and .action == "pick" and .issue == 9'
 check "a ticket whose issue left the label is released, and the chain picks again" \
-  "$(printf '%s' "$(ticket_status '[]' '[{"number": 9, "state": "free"}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31)" \
+  "$(
+    printf '%s' "$(ticket_status '[]' '[{"number": 9, "state": "free"}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31
+  )" \
   '.ticket == null and .action == "pick"'
 check "a PR-less ticket whose issue is blocked is complete: it was never startable" \
-  "$(printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "blocked", "blocked_by": [3]}, {"number": 9, "state": "free"}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31)" \
+  "$(
+    printf '%s' "$(ticket_status '[]' '[{"number": 31, "state": "blocked", "blocked_by": [3]}, {"number": 9, "state": "free"}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31
+  )" \
   '.ticket == null and .action == "pick" and .issue == 9'
 check "a ticket with an open PR stays open whatever its issue reads" \
-  "$(printf '%s' "$(ticket_status '[{"number": 4, "class": "idle"}]' '[{"number": 31, "state": "blocked", "blocked_by": [3]}, {"number": 9, "state": "free"}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31 --pr 4)" \
+  "$(
+    printf '%s' "$(ticket_status '[{"number": 4, "class": "idle"}]' '[{"number": 31, "state": "blocked", "blocked_by": [3]}, {"number": 9, "state": "free"}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31 --pr 4
+  )" \
   '.ticket == {"issue": 31, "pr": 4} and .action == "idle"'
 check "next-action takes the ticket's id from its issue" \
-  "$(printf '%s' "$(ticket_status '[{"number": 4, "class": "idle"}]' '[{"number": 31, "state": "delegated", "pr": 4, "ticket_id": 3190}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31 --pr 4)" \
+  "$(
+    printf '%s' "$(ticket_status '[{"number": 4, "class": "idle"}]' '[{"number": 31, "state": "delegated", "pr": 4, "ticket_id": 3190}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31 --pr 4
+  )" \
   '.ticket == {"issue": 31, "pr": 4, "id": 3190}'
 check "a PR-less ticket another chain now holds is complete for this chain" \
-  "$(printf '%s' "$(ticket_status '[]' "[{\"number\": 31, \"state\": \"ticketed\", \"holder\": \"$OTHER\"}, {\"number\": 9, \"state\": \"free\"}]")" > "$TMP/status.json"; run next-action --from "$TMP/status.json" --ticket 31)" \
+  "$(
+    printf '%s' "$(ticket_status '[]' "[{\"number\": 31, \"state\": \"ticketed\", \"holder\": \"$OTHER\"}, {\"number\": 9, \"state\": \"free\"}]")" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json" --ticket 31
+  )" \
   '.ticket == null and .action == "pick" and .issue == 9'
 check "without a ticket, next-action carries no ticket key" \
-  "$(printf '%s' "$(ticket_status '[]' '[{"number": 9, "state": "free"}]')" > "$TMP/status.json"; run next-action --from "$TMP/status.json")" \
+  "$(
+    printf '%s' "$(ticket_status '[]' '[{"number": 9, "state": "free"}]')" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json"
+  )" \
   'has("ticket") | not'
 check "a left-over marker of this chain with no PR is adopted as the ticket" \
-  "$(printf '{"prs": [], "issues": %s, "pick": {"number": 9}, "budget": %s, "counts": {}, "ticket": {"issue": 31, "pr": null, "id": 3190}}' "$waiting31" "$budget_ok" > "$TMP/status.json"; run next-action --from "$TMP/status.json")" \
+  "$(
+    printf '{"prs": [], "issues": %s, "pick": {"number": 9}, "budget": %s, "counts": {}, "ticket": {"issue": 31, "pr": null, "id": 3190}}' "$waiting31" "$budget_ok" > "$TMP/status.json"
+    run next-action --from "$TMP/status.json"
+  )" \
   '.action == "idle" and .reasons == ["waiting on ticket #31"] and .ticket == {"issue": 31, "pr": null, "id": 3190}'
 for bad in "--ticket x" "--ticket 31 --pr x"; do
   status=0
@@ -1443,10 +1506,10 @@ on_issue() { # n, comment json objects -> appended to comments-n.json
   jq -s '.[0] + .[1:]' "$FAKE_STATE/comments-$n.json" <(printf '%s\n' "$@") > "$FAKE_STATE/comments.tmp"
   mv "$FAKE_STATE/comments.tmp" "$FAKE_STATE/comments-$n.json"
 }
-T_LIVE=2026-10-02T06:00:00Z     # 6 hours old
-T_LAPSED=2026-10-01T23:00:00Z   # 13 hours old
-T_ORPHAN=2026-10-02T07:00:00Z   # 5 hours old: past the 4-hour claim_ttl of these tests
-T_FRESH=2026-10-02T11:00:00Z    # 1 hour old
+T_LIVE=2026-10-02T06:00:00Z   # 6 hours old
+T_LAPSED=2026-10-01T23:00:00Z # 13 hours old
+T_ORPHAN=2026-10-02T07:00:00Z # 5 hours old: past the 4-hour claim_ttl of these tests
+T_FRESH=2026-10-02T11:00:00Z  # 1 hour old
 TICKET_TTL=43200
 NEXT_CHAIN=f0e1d2c3
 WORKER=0a0b0c0d
@@ -1461,7 +1524,7 @@ released_claim() {
       created_at: $at, updated_at: (if $up == "" then ($at | fromdateiso8601 + 60 | todate) else $up end), user: {login: "rich"}}'
 }
 worked() { # n [at]
-  on_issue "$1" "$(released_claim "$(( $1 * 100 + 55 ))" "${2:-$T_LIVE}")"
+  on_issue "$1" "$(released_claim "$(($1 * 100 + 55))" "${2:-$T_LIVE}")"
 }
 
 use status
@@ -1548,7 +1611,10 @@ check "--sync-labels removes needs-answer from a ticketed issue that waits on no
   '.labels_synced["needs-answer"].removed == [31]'
 check "--sync-labels puts blocked on a ticketed blocked issue" "$out" '.labels_synced.blocked.added == [71]'
 check "a ticketed issue is never picked, whatever its criteria" "$out" '.pick.number != 31 and .pick.number != 32'
-check "Pick's cache never records a ticketed issue" "$(run status --cache "$FAKE_STATE/pick-cache.json" > /dev/null; cat "$FAKE_STATE/pick-cache.json")" \
+check "Pick's cache never records a ticketed issue" "$(
+  run status --cache "$FAKE_STATE/pick-cache.json" > /dev/null
+  cat "$FAKE_STATE/pick-cache.json"
+)" \
   'all(.[]; .number != 35)'
 
 use status
@@ -1618,7 +1684,10 @@ check "ticket set ignores a forged marker" "$(run ticket set 31)" '.result == "s
 
 # Two chains set a ticket at once: the lower id keeps it, the other withdraws.
 use status
-{ ticket_comment 890 "$OTHER" none "$T_LIVE"; released_claim 891 "$T_LIVE"; } | jq -s '.' > "$FAKE_STATE/comments-31.json.next"
+{
+  ticket_comment 890 "$OTHER" none "$T_LIVE"
+  released_claim 891 "$T_LIVE"
+} | jq -s '.' > "$FAKE_STATE/comments-31.json.next"
 status=0
 out="$(run ticket set 31 2> /dev/null)" || status=$?
 check "a chain that loses the race for a ticket reports lost" "$out" '.result == "lost" and .holder == "'"$OTHER"'"'
@@ -2607,7 +2676,7 @@ else
   fail "no --argjson in the delegate scripts carries unbounded data"
   head -n 20 "$TMP/guard.out" | sed 's/^/      /'
 fi
-cat > "$TMP/argjson-bad" <<'SH'
+cat > "$TMP/argjson-bad" << 'SH'
 runs="$(gh api repos/o/r/commits/abc/check-runs)"
 jq -nc --argjson n "$n" --argjson runs "$runs" '$runs'
 jq -nc --argjson pr "$(gh api repos/o/r/pulls/1)" '$pr'

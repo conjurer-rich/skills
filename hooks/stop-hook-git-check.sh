@@ -19,8 +19,8 @@
 
 set -u
 
-payload="$(cat 2>/dev/null || true)"
-dir="$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null || true)"
+payload="$(cat 2> /dev/null || true)"
+dir="$(printf '%s' "$payload" | jq -r '.cwd // empty' 2> /dev/null || true)"
 [ -n "$dir" ] || dir="$PWD"
 
 if [ "${DELEGATOR_RUN:-}" = "1" ]; then
@@ -28,7 +28,7 @@ if [ "${DELEGATOR_RUN:-}" = "1" ]; then
 fi
 
 # Walk up from the hook's cwd to the repository root looking for the marker.
-root="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null || true)"
+root="$(git -C "$dir" rev-parse --show-toplevel 2> /dev/null || true)"
 if [ -n "$root" ]; then
   probe="$dir"
   while :; do
@@ -44,11 +44,11 @@ else
   exit 0
 fi
 
-uncommitted="$(git -C "$dir" status --porcelain 2>/dev/null || true)"
+uncommitted="$(git -C "$dir" status --porcelain 2> /dev/null || true)"
 unpushed=""
-upstream="$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
+upstream="$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2> /dev/null || true)"
 if [ -n "$upstream" ]; then
-  unpushed="$(git -C "$dir" log --oneline "$upstream..HEAD" 2>/dev/null || true)"
+  unpushed="$(git -C "$dir" log --oneline "$upstream..HEAD" 2> /dev/null || true)"
 fi
 
 if [ -n "$uncommitted" ] || [ -n "$unpushed" ]; then

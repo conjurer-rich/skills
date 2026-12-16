@@ -30,7 +30,7 @@ body="$(jq -nc \
 response="$(curl -sS https://api.anthropic.com/v1/oauth/token \
   -H "content-type: application/json" --data "$body")"
 
-if ! token="$(jq -er .access_token <<<"$response")"; then
+if ! token="$(jq -er .access_token <<< "$response")"; then
   # An error body holds no token, so it is safe to show.
   echo "Anthropic token exchange failed: $response" >&2
   exit 1

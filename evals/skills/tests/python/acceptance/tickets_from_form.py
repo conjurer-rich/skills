@@ -4,7 +4,6 @@ import json
 from datetime import UTC, datetime
 
 import pytest
-
 from ticket_desk.app import App, Deps, create_app
 from ticket_desk.tickets import Priority, Status
 from ticket_desk.web import Request, Response
