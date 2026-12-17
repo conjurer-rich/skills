@@ -18,8 +18,11 @@ claude plugin install craft@conjurer
 
 Skills load as `craft:<name>` (for example `craft:tdd`), agents as
 `craft:<name>` in the agent list. User-invoked skills such as `/delegate`,
-`/review-requests`, `/plan` and `/continue` run as slash commands. The plugin also installs a Stop
-hook that warns about uncommitted or unpushed work.
+`/review-requests`, `/plan` and `/continue` run as slash commands. The plugin also installs two hooks:
+a Stop hook that warns about uncommitted or unpushed work, and a token-budget
+hook that blocks an agent's `git commit` when a staged file is over 5,000
+tokens (bytes / 4). Opt a generated file out with `<path> -token-budget` in
+`.gitattributes`.
 
 ### Codex
 
@@ -38,7 +41,7 @@ run in Codex:
 | --- | --- | --- |
 | **portable** | works as in Claude Code | every skill not listed below |
 | **degrades** | runs its subagent parts one after another | `review`, `double-check`, `retro`, `grilling`, `codebase-design`, `improve-codebase-architecture`, `tdd-guardian`, `refactor-scan`, `delete-comment` |
-| **claude-only** | not available | `delegating-github-issues`, `/delegate`, `/review-requests`, `browser-ux-walkthrough`, the `adr`, `learn`, `twelve-factor-audit` and `delegate-*` agents, the Stop hook |
+| **claude-only** | not available | `delegating-github-issues`, `/delegate`, `/review-requests`, `browser-ux-walkthrough`, the `adr`, `learn`, `twelve-factor-audit` and `delegate-*` agents, the Stop and token-budget hooks |
 
 `scripts/check-portability.py` keeps portable and degrades skills free of
 Claude Code tool names and `~/.claude` paths.
