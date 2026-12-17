@@ -14,7 +14,9 @@ This repository is the `craft` plugin. `AGENTS.md` is a symlink to this file.
 - `agents/` is discovered by default; do not list it in `plugin.json`. There
   is no top-level `commands/`: a slash command is a user-invoked skill (see
   Writing skills).
-- `hooks/` holds the Stop hook the plugin installs.
+- `hooks/` holds the hooks the plugin installs: a Stop hook (commit and
+  push reminder) and a PreToolUse hook that blocks an agent's `git commit`
+  when a staged file is over 5,000 tokens.
 - `test/` holds one script per area; `test/run.sh` runs them all.
 - `evals/skills/` holds promptfoo suites that spend tokens (`pnpm
   eval:skills`); offline guards in `test/` keep them wired. Its `fixtures/`
