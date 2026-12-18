@@ -133,19 +133,16 @@ reject_regex 'search "head:' "Watch filters branches locally, not by fuzzy searc
 
 # Dry run 2 findings (#1708, #1710)
 # Land's review took 24 minutes; a foreground subagent froze the watcher.
-require_text 'with `subagent_type: craft:delegate-implementer`, `model: <review_model>`, `run_in_background: true`' "Land's review runs in the background"
+require_text 'then one `craft:delegate-reviewer` subagent, `model: <review_model>`, `run_in_background: true`' "Land's resolution check runs in the background"
 require_text 'A review interrupted by a restart leaves staged changes' "a restarted Land discards a dead review's changes"
 # Another agent session answered a thread without the marker, and the watcher
 # treated its reply as the human's.
 require_text 'it does not contain the Claude Code footer' "an unmarked agent reply is not the human's"
 # Rich accepted three bail-out findings as follow-ups; the next Land must not
 # bail on them again, and must learn that from GitHub, not local state.
-require_text 'Findings listed under the PR body'"'"'s `## Found on the way, not fixed here` are accepted' "Land's review skips accepted findings"
+require_text 'any finding not listed under the PR body'"'"'s `## Found on the way, not fixed here`' "Land's resolution check skips accepted findings"
 require_text 'asks for findings as follow-ups' "Review files follow-ups when the human asks"
 require_text 'To accept a finding instead, ask for it as a follow-up.' "bail-out says how to accept a finding"
-# A bail-out on findings threw away a verified simplification that the next
-# Land then had to redo.
-require_text 'keep verified simplifications' "a bail-out on findings keeps verified simplifications"
 # A squash merge leaves no ancestry, so reclaim compares head SHAs.
 require_text 'equals the PR'"'"'s `headRefOid`' "reclaim matches a squash-merged branch by head SHA"
 reject_regex 'and `git log origin/[^`]*` prints nothing' "reclaim never gates on ancestry"
@@ -247,7 +244,7 @@ require_text 'Put `<progress_label>` on an item without holding a live claim on 
 reject_regex 'EnterWorktree' "the skill no longer uses EnterWorktree"
 require_text 'git worktree add <path> -b <branch_prefix>N-<slug> origin/<default branch>' "the worktree is created from the main checkout"
 require_text 'Stay in the main checkout: the delegator never enters the worktree' "the delegator stays in the main checkout"
-require_text 'It runs no `git` command inside a worktree other than `git worktree add`, `git worktree list`, `git worktree remove`, `git worktree prune`, `git -C <path> status --porcelain` for Reclaim, the three shipping commands above (`git -C <path> commit -q -F`, `git -C <path> push -q`, `git -C <path> rev-parse HEAD`), and `scripts/review-pack --worktree <path>` (**Work** step 7, **Land** step 5, **Sync** step 4).' "the delegator's in-worktree git commands are Reclaim's, the three shipping ones and review-pack"
+require_text 'It runs no `git` command inside a worktree other than `git worktree add`, `git worktree list`, `git worktree remove`, `git worktree prune`, `git -C <path> status --porcelain` for Reclaim, the three shipping commands above (`git -C <path> commit -q -F`, `git -C <path> push -q`, `git -C <path> rev-parse HEAD`), and `scripts/review-pack --worktree <path>` (**Work** steps 6 and 7, **Land** step 5, **Sync** step 4).' "the delegator's in-worktree git commands are Reclaim's, the three shipping ones and review-pack"
 require_text 'then dispatch the bootstrap subagent as **Work** step 5 does. Never enter it' "Review never enters the worktree either"
 require_text 'work only inside `<path>`' "subagents are briefed with the worktree path"
 # B. Mechanical steps run in subagents under one hand-back contract.
@@ -259,7 +256,6 @@ require_text 'Write to `<scratch>/<N>/implementer.md`: (a) the list of files cha
 require_text 'its full report goes to `<scratch>/<N>/checks/<process|acceptance|whole-diff>.md`' "the three checks report to files"
 require_text '     - **Process.** The project'"'"'s `tdd-guardian` agent, or else a `craft:delegate-reviewer` subagent that loads the `tdd-guardian` skill.' "the tdd-guardian check runs as a delegate-reviewer"
 require_text 'The brief says to apply the `tdd-guardian` checklist to the pack in the reviewer'"'"'s own context and not to start the skill as a fork.' "Work step 7 tells the reviewer not to fork tdd-guardian"
-require_text 'in the reviewer'"'"'s own context, not as a fork' "Land step 5 tells the reviewer not to fork tdd-guardian"
 TDD_GUARDIAN_SKILL="$(dirname "${BASH_SOURCE[0]}")/../skills/engineering/tdd-guardian/SKILL.md"
 if grep -Eq '^context:[[:space:]]*fork' "$TDD_GUARDIAN_SKILL"; then
   fail "tdd-guardian does not fork when a subagent loads it"
@@ -302,8 +298,7 @@ require_text 'Otherwise renew the claim, then dispatch a fresh implementer' "Wor
 require_text 'The brief is the step 6 brief, plus every blocking finding' "the repair brief reuses the step 6 brief"
 require_text 'never a step down' "the repair implementer keeps an escalated model"
 require_text 'Renew the claim, then hand the actionable threads' "Review renews before its handoff"
-require_text 'Renew the claim, then write the review pack from the main checkout: `scripts/review-pack --worktree <worktree path> --base' "Land renews before its review wait"
-require_text 'Dispatch one subagent with `subagent_type: craft:delegate-implementer`, `model: <review_model>`, `run_in_background: true`' "Land's review runs in the background on the review model"
+require_text 'Renew the claim, then write the diff-only pack' "Work renews before the simplify pass"
 require_text '**Wait for CI.** Renew the claim, then run' "Land renews before its CI wait"
 # D. Pick caches skips across loop passes.
 require_script 'updatedAt: .updated_at' "Pick lists updatedAt"
@@ -533,17 +528,22 @@ require_text 'Do not run the complete test suite: CI runs it on the PR.' "the im
 require_text 'When the complete suite runs locally, the brief adds:' "a project can ask for the local full suite"
 require_text '`local_full_suite` is on, or a changed file matches a `full_suite_paths` glob' "full_suite_paths turns the local full suite on for its paths"
 require_text 'the same checks as step 6, limited to the files its fix touched' "the repair round checks only what the fix touched"
-require_text 'If you changed no files, run nothing: step 7'"'"'s CI wait is the gate.' "Land reruns checks only when its review changed files"
+require_text 'If you changed no files, run nothing.' "the simplify pass reruns checks only when it changed files"
 reject_regex 'Where the self-check or gate requires the complete test suite, run it once' "the implementer no longer runs the full suite by default"
 
-# Land re-reviewed the whole diff the human had just approved. It simplifies
-# the diff, and reviews only what it wrote itself: a conflict resolution.
-require_text 'Apply `<simplify>`'"'"'s recipe to the pack'"'"'s branch diff.' "Land simplifies the whole diff"
-require_text 'also apply `<correctness_review>`'"'"'s review recipe to the conflict resolution only' "Land reviews only its own conflict resolution"
-reject_regex 'Run `/code-review` at medium effort and `/simplify` on the diff' "Land no longer re-reviews the approved diff"
-require_text 'Apply only changes that preserve behaviour; do not change any test'"'"'s assertions.' "Land's changes still preserve behaviour"
-require_text 'Do not fix anything that needs a behaviour change: return it instead.' "Land still returns behaviour-changing findings"
-require_text 'If test files changed, rewrite the pack for the staged changes (`scripts/review-pack --worktree <worktree path> --implementer <its report> --out <scratch>/pr-<PR>/review-pack.md`), then run the project'"'"'s `tdd-guardian` agent (else a `craft:delegate-reviewer` subagent that loads the `tdd-guardian` skill) on it' "Land runs tdd-guardian only when tests changed"
+# Land simplified the diff after the human approved it, so any clean-up sent
+# the PR back to its reviewer. A fresh subagent simplifies before the human
+# reviews: before Work opens the PR and before Review pushes its fixes.
+require_text '**Simplify.** Once the implementer (or its escalation) returns `pass`, and before step 7' "Work simplifies before the checks and the PR"
+require_text 'a fresh subagent that has not seen the work: not the implementer continued, not a fork, and with no issue, plan or implementer report in its brief' "the simplify pass runs in a fresh context"
+require_text '`scripts/review-pack --worktree <worktree path> --out <scratch>/<N>/simplify-pack.md`, with no `--implementer`' "the simplify pass reads the diff alone"
+require_text 'Apply `<simplify>`'"'"'s recipe to that diff' "the simplify pass applies the simplify recipe"
+require_text 'then the **Simplify** pass at the end of **Work** step 6 on the staged fixes' "Review simplifies its fixes before it pushes"
+require_text 'so Land neither reviews nor simplifies it' "Land no longer simplifies the approved diff"
+reject_regex 'refactor: simplify after review' "Land commits no clean-up after Ready"
+reject_regex 'Apply `<simplify>`'"'"'s recipe to the pack'"'"'s branch diff' "Land no longer simplifies the branch diff"
+require_text 'Apply only changes that preserve behaviour; do not change any test'"'"'s assertions.' "the simplify pass preserves behaviour"
+require_text 'Do not fix anything that needs a behaviour change: list it instead.' "the simplify pass lists behaviour-changing findings"
 
 # The walkthrough booted Docker, auth and the dev servers for test-only and
 # data-layer diffs under the UI root, graded every item in both themes, and
@@ -735,9 +735,7 @@ require_text 'hand the wait to a runner' "the oracle wait goes to a runner"
 reject_regex 'polling every [0-9]+ minutes' "no step has the delegator poll on a timer"
 require_text 'Any other non-zero exit goes to **Blocked** with its stderr line.' "any other review-pack failure blocks the run"
 require_text 'applies `<correctness_review>`'"'"'s review recipe to the pack'"'"'s staged diff, rather than running it as a command that computes its own diff' "the Whole diff check reviews the pack, not a recomputed diff"
-require_text '`scripts/review-pack --worktree <worktree path> --base origin/<default branch> --out <scratch>/pr-<PR>/review-pack.md`, adding `--merge` when step 4 returned `resolved`' "Land step 5 writes a pack of the branch diff and any resolution"
-require_text 'Read the branch diff, and any merge resolution, from <scratch>/pr-<PR>/review-pack.md; do not run git diff.' "Land's review brief reads the pack, not git diff"
-require_text 'its brief carrying Work step 7'"'"'s pack line' "Land's tdd-guardian check reads the pack"
+require_text 'run **Sync** step 4'"'"'s resolution check (`references/sync.md`) on the worktree with its brief unchanged' "Land step 5 reuses Sync's resolution check"
 require_text '`scripts/review-pack --worktree <worktree path> --merge --out <scratch>/pr-<PR>/review-pack.md`' "Sync step 4 writes a pack of the resolution"
 require_text 'Read the merge resolution from <scratch>/pr-<PR>/review-pack.md: the resolved files, compared with both sides of the merge; do not run git diff.' "Sync's resolution check reads the pack, not git diff"
 reject_regex 'git diff (--cached -- <files>|MERGE_HEAD)' "no reviewer brief runs git diff on a merge resolution"

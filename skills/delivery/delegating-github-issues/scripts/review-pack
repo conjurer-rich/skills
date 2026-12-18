@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 #
 # review-pack: write one review round's shared pack for the
-# delegating-github-issues reviewers (Work step 7, Land step 5, Sync step 4).
+# delegating-github-issues reviewers (Work steps 6 and 7, Land step 5, Sync step 4).
 #
-#   review-pack --worktree <path> --implementer <report> --out <file>
+#   review-pack --worktree <path> [--implementer <report>] --out <file>
 #   review-pack --worktree <path> [--base <ref>] [--merge] --out <file>
 #
 # With neither --base nor --merge, the pack holds the worktree's staged diff,
-# its diffstat and the implementer's summary (--implementer is required).
+# its diffstat and, with --implementer, the implementer's summary. Work step 6's
+# simplify pass gets a pack without the summary, so it judges the diff alone.
 # --base <ref> holds the branch's diff `<ref>...HEAD` instead (Land).
 # --merge adds the staged conflict resolution of an in-progress merge: each
 # file the merge left conflicted (`git merge-tree --name-only` of HEAD and
 # MERGE_HEAD), however it was resolved, compared with HEAD and with MERGE_HEAD.
-# --implementer is optional with either. Every reviewer reads the pack instead
+# --implementer is optional with them too. Every reviewer reads the pack instead
 # of running `git diff`. Prints one line, `<file>: <shortstat>`, and never the
 # diff itself.
 #
@@ -68,7 +69,6 @@ done
 staged_mode=0
 if [ -z "$base" ] && [ "$merge" -eq 0 ]; then
   staged_mode=1
-  [ -n "$implementer" ] || usage
 fi
 
 if [ -n "$implementer" ] && [ ! -f "$implementer" ]; then

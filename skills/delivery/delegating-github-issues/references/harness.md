@@ -39,7 +39,7 @@ A step names a role, and the parameters below map each role to a model:
 | --- | --- | --- |
 | Implementer, expected tier S | `implementer_model_small` | `sonnet` |
 | Implementer, otherwise | `implementer_model_large` | `opus` |
-| Land's review and Sync's resolution check | `review_model` | `opus` |
+| The simplify pass and the merge-resolution check | `review_model` | `opus` |
 | The Acceptance check | `acceptance_model` | `sonnet` |
 | Mechanical steps: bootstrap, evidence, ship, cleanup, the runner | `mechanical_model` | `haiku` |
 | UX walkthrough (Work step 8) | `walkthrough_model` | `sonnet` |
@@ -55,7 +55,7 @@ model, ignore the parameter.
   - Default in Codex: `codex review`.
   - `none` skips it. The **Whole diff** check then loads the `review` skill
     alone, and the PR body says so.
-- **`simplify`:** Land's behaviour-preserving clean-up pass.
+- **`simplify`:** the behaviour-preserving clean-up pass that a fresh subagent runs before a PR opens or a review round pushes (**Work** step 6).
   - Default in Claude Code: `/simplify`.
   - Elsewhere: a subagent that loads the `refactor-scan` skill and applies only
     the refactors it recommends.
