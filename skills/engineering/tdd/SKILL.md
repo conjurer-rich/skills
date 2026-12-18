@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: "RED-GREEN-REFACTOR for production behavior changes. Use before adding, implementing, or fixing production code — including a fix called a one-liner — and as the governing workflow for mixed implementation work. Load alongside functional, refactoring, front-end-testing or react-testing, and any architecture skill the repository declares. Not for pure behavior-preserving refactoring (use refactoring or reduce-system-complexity) or plan-only requests (use planning)."
+description: "RED-GREEN-REFACTOR for production behavior changes. Use before adding, implementing, or fixing production code — including a fix called a one-liner — and as the governing workflow for mixed implementation work. Load alongside functional, refactoring, front-end-testing, react-testing or xstate, and any architecture skill the repository declares. Not for pure behavior-preserving refactoring (use refactoring or reduce-system-complexity) or plan-only requests (use planning)."
 ---
 
 # Test-Driven Development
