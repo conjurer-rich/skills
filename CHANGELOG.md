@@ -1,5 +1,23 @@
 # @conjurer-rich/skills
 
+## 6.10.0
+
+### Minor Changes
+
+- 0c203bc: Ideas from pstack, rewritten in craft's words:
+
+  - `engineering-practice` gains workflow playbooks (bug fix, feature, refactor, performance, investigation) with a checklist for vetting a measured number, and rules for unattended runs: a finish condition, a decision log, pausing and picking up.
+  - `double-check` keeps a behaviour finding only when rerunning its command still shows the failure, and reports what it dropped and why.
+  - New user-invoked `app-verification` skill writes and maintains a project-local `verify-<app>` skill that launches the app, drives it like a user and captures proof.
+  - `retro history` mines commits, reverts and review comments for mistakes made twice and turns each into a check, keeping a rule-to-enforcer table.
+
+- 688cf6a: `delegating-github-issues` now simplifies a diff before the human reviews it, not at Land. After the implementer passes, a fresh subagent that sees only the staged diff (no issue, plan or implementer report) applies `simplify`, and the independent checks then review the simplified diff. Review runs the same pass on its fixes before it pushes. Land no longer simplifies an approved PR, so it no longer pushes clean-up commits that send the PR back to its reviewer; it reviews only a conflict resolution it wrote itself, with Sync's resolution check. `review-pack` accepts a staged pack without `--implementer`.
+- ff4ef57: Add a token-budget hook, taken from fast-flow-board's pre-commit hook: in every repository, an agent's `git commit` is blocked when a staged file is over 5,000 tokens (bytes / 4), with instructions for splitting it. Binary files and files a merge inherits already over budget pass. Lockfiles and other generated files opt out with `<path> -token-budget` in `.gitattributes`; without that, a repository whose lockfile is over the budget will block agent commits that change it.
+
+### Patch Changes
+
+- d60a7b8: xstate's description now opens with the async UI symptoms that should load it (a double submit, a race, a stuck spinner), and tdd and react-testing name xstate as a companion for that kind of bug.
+
 ## 6.9.0
 
 ### Minor Changes
