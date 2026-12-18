@@ -1282,6 +1282,8 @@ cmd_clear_label() {
 # Appends confirmed derived criteria to the issue body, under an
 # `## Acceptance criteria` heading tagged with the comment's id, so they sit
 # at the top of the issue and later passes read them as `criteria: body`.
+# Only the lines above the comment's first delegator marker are copied, so
+# an explore-issue comment's findings stay on the comment.
 # The human's text is kept, the comment stays, and a body that already has
 # criteria is left alone. It refuses (exit 3) a comment that is not this
 # issue's derived criteria, or that lacks the authenticated login's 👍.
@@ -1309,7 +1311,8 @@ cmd_promote_criteria() {
   tmp="$(mktemp "$JSON_DIR/body.XXXXXX")"
   jq -nr --slurpfile i "$(json_file "$issue")" --slurpfile c "$(json_file "$comment")" --argjson id "$id" '
     $i[0] as $i | $c[0] as $c
-    | ($c.body | gsub("\r"; "") | split("\n")[1:] | map(select(contains("<!-- delegator") | not))
+    | ($c.body | gsub("\r"; "") | split("\n")[1:]
+      | . as $l | $l[:([$l | to_entries[] | select(.value | contains("<!-- delegator")) | .key] | first // ($l | length))]
       | join("\n") | sub("^\\s+"; "") | sub("\\s+$"; "")) as $list
     | ($i.body // "" | gsub("\r"; "") | sub("\\s+$"; "")) as $body
     | (if $body == "" then "" else $body + "\n\n" end)

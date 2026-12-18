@@ -22,9 +22,11 @@ Work's steps are numbered once across `work-intake.md` (steps 1–4), `work-impl
    - `waiting-on-human` with `criteria-unconfirmed`: a derived-criteria comment without that 👍.
    - `criteria: none`: there are none yet.
 
+   An `explore-issue` comment (it contains a `<!-- delegator explore -->` line) opens with one of these shapes, or with `**Explored: ready to implement.**`, which changes nothing here; read it as the shape it opens with. Its findings, below that line, go to the implementer in step 6.
+
    On either `waiting-on-human` reason, say in chat that issue #N is waiting on the human, post nothing, and stop.
 
-   On `criteria: none`, derive the criteria and stop. First load `find-gaps` on the issue body and every human comment, including answers to earlier questions. Then take the first case that holds:
+   On `criteria: none`, derive the criteria and stop. First load `find-gaps` on the issue body, every human comment, including answers to earlier questions, and the findings of the latest explore comment. Then take the first case that holds:
    - **Grill in the chat.** The human started this Work themselves and is in the session, and either the gaps form a tree of decisions where one answer shapes the next question, or the issue or a human comment asks to be grilled ("grill me"). Then load `grilling` and run it in the chat, round by round, until the human confirms you share an understanding; the heartbeat holds the claim meanwhile. Then post the decisions and the derived criteria as one comment, in the format below with a **Decisions** list after the criteria, say in chat that it awaits their 👍, and stop. An answer given only in the chat counts for nothing until it is on the issue, because every pass reads its state from GitHub alone. A Work that **Pick** or **Run** started never grills in the chat: nobody is there to answer.
    - **Ask on the issue.** The intent has two plausible readings, or the gaps leave no observable outcome. Post one comment that starts with `**Question before delegation**` and asks one round, as `grilling` formats it: every question that depends on no unanswered one, each with your recommended answer, numbered and worded so that "yes" accepts the recommendation. End it with the delegator marker and stop. One human reply answers the round; the next pass derives again from the answers and asks the next round only when they opened one.
    - **Derive.** Otherwise derive 2–6 criteria, each observable and testable, and post them as a comment ending with the delegator marker:

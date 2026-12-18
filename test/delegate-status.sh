@@ -1267,6 +1267,17 @@ check "the human's text is kept and the criteria follow it, tagged with their co
 check "the issue then reads as criteria in the body" "$(run issue 62 || true)" '.state == "free" and .criteria == "body"'
 check_not_called "-X DELETE repos/acme/widgets/issues/comments/6202" "the criteria comment stays"
 
+# An explore-issue comment opens with the same criteria, then its findings
+# after the delegator marker; only the criteria reach the body.
+use status
+EXPLORED='{"id": 2, "body": "**Acceptance criteria (derived by the delegator; edit this comment to change them, then react 👍 to confirm)**\n1. It works\n2. It is fast\n\n<!-- delegator explore -->\n\n**Checked**\n- the import is slow", "created_at": "2026-09-19T09:00:00Z", "updated_at": "2026-09-19T09:00:00Z", "user": {"login": "rich"}}'
+question_case 66 'Fix the import.' "[$EXPLORED]" confirmed
+out="$(run promote-criteria 66 6602)"
+check "promote-criteria promotes an explore comment's criteria" "$out" '.result == "promoted" and .comment == 6602'
+body="$(jq -r '.body' "$FAKE_STATE/issue-66.json")"
+check "the findings after the marker stay on the comment, out of the body" "$(jq -n --arg b "$body" '$b')" \
+  '. == "Fix the import.\n\n## Acceptance criteria\n\n1. It works\n2. It is fast\n\n<!-- delegator: criteria from comment 6602 -->"'
+
 use status
 question_case 61 "$CRITERIA_BODY" "[$DERIVED]" confirmed
 out="$(run promote-criteria 61 6102)"

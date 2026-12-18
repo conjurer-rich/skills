@@ -1,0 +1,5 @@
+interface:
+  display_name: "Explore Issue"
+  short_description: "Check, reproduce and sort a raw issue"
+policy:
+  allow_implicit_invocation: false

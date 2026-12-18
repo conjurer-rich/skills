@@ -18,7 +18,7 @@ claude plugin install craft@conjurer
 
 Skills load as `craft:<name>` (for example `craft:tdd`), agents as
 `craft:<name>` in the agent list. User-invoked skills such as `/delegate`,
-`/review-requests`, `/plan` and `/continue` run as slash commands. The plugin also installs two hooks:
+`/review-requests`, `/explore-issue`, `/plan` and `/continue` run as slash commands. The plugin also installs two hooks:
 a Stop hook that warns about uncommitted or unpushed work, and a token-budget
 hook that blocks an agent's `git commit` when a staged file is over 5,000
 tokens (bytes / 4). Opt a generated file out with `<path> -token-budget` in
