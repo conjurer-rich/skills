@@ -3,7 +3,7 @@ name: delegate-implementer
 description: >
   The delegating-github-issues implementer. Dispatched by the delegator to write
   code, tests and fixes in one delegated worktree, to merge the default branch
-  into it, or to simplify a diff before Land. Not for review or for steps whose
+  into it, or to simplify a diff before a human reviews it. Not for review or for steps whose
   brief names every command.
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill, Monitor, TaskOutput, TaskStop
 model: inherit

@@ -1,6 +1,6 @@
 ---
 name: delegating-github-issues
-description: Take a triaged GitHub issue end-to-end to a reviewable pull request in an isolated worktree, then address review comments on request. With the land parameter on, also review, simplify and merge one the human marked Ready for review. Use when a project command such as /delegate asks to pick up an issue, work a specific issue number, address review comments on a PR the delegator opened, watch delegated PRs, sync or land one, or run one unattended pass that watches and then picks and works the next issue (under `/loop /delegate` or `scripts/delegate-loop`). Not for triage, merging PRs the delegator did not open, or writing production code in the calling session.
+description: Take a triaged GitHub issue end-to-end to a reviewable pull request in an isolated worktree, then address review comments on request. With the land parameter on, also merge one the human marked Ready for review. Use when a project command such as /delegate asks to pick up an issue, work a specific issue number, address review comments on a PR the delegator opened, watch delegated PRs, sync or land one, or run one unattended pass that watches and then picks and works the next issue (under `/loop /delegate` or `scripts/delegate-loop`). Not for triage, merging PRs the delegator did not open, or writing production code in the calling session.
 ---
 
 # Delegating GitHub issues
@@ -26,9 +26,9 @@ The calling command supplies these; defaults apply when it does not, and keep th
 | `environment_id` | none | Hand-off environment; none inherits |
 | `implementer_model_small` | `sonnet` | Implementer for expected tier S |
 | `implementer_model_large` | `opus` | Implementer otherwise |
-| `review_model`, `mechanical_model` | `opus`, `haiku` | Land's review and Sync's check; mechanical steps |
+| `review_model`, `mechanical_model` | `opus`, `haiku` | The simplify pass and merge checks; mechanical steps |
 | `acceptance_model` | `sonnet` | The Acceptance check |
-| `correctness_review`, `simplify` | `/code-review` (medium), `/simplify` | The bug review a check runs; Land's clean-up |
+| `correctness_review`, `simplify` | `/code-review` (medium), `/simplify` | The bug review a check runs; the clean-up before human review |
 | `full_suite_paths` | none | Globs that, when a diff touches one, make the implementer run the full suite locally |
 | `local_full_suite` | off | When on, the implementer also runs the full suite locally; off, CI runs it on the PR |
 | `preflight` | none | The project's drift fixers (a `preflight:` line); run before a PR's first push |

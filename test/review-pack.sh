@@ -255,7 +255,7 @@ else
 fi
 
 # --base with --merge: the branch diff is still the whole branch, not only the
-# resolved files (Land step 5 reviews the resolution and simplifies the branch).
+# resolved files.
 make_merge_worktree
 merge_base="$(g merge-base HEAD MERGE_HEAD)"
 set +e
@@ -460,13 +460,29 @@ else
 fi
 
 set +e
+"$PACK" --worktree "$WT" > /dev/null 2>&1
+code=$?
+set -e
+if [ "$code" -eq 2 ]; then
+  pass "missing --out: exits 2"
+else
+  fail "missing --out: exits 2 (exit $code)"
+fi
+
+# --- The simplify pass's pack: the staged diff alone ------------------------
+
+# Work step 6's simplify pass must judge the diff without the implementer's
+# account of it, so a staged pack without --implementer has no summary.
+make_worktree
+set +e
 "$PACK" --worktree "$WT" --out "$OUT" > /dev/null 2>&1
 code=$?
 set -e
-if [ "$code" -eq 2 ] && [ ! -e "$OUT" ]; then
-  pass "missing argument: exits 2 and writes no pack"
+if [ "$code" -eq 0 ] && grep -Fxq '## Staged diff' "$OUT" \
+  && ! grep -Fxq '## Implementer summary' "$OUT"; then
+  pass "no --implementer: the staged diff without a summary"
 else
-  fail "missing argument: exits 2 and writes no pack (exit $code)"
+  fail "no --implementer: the staged diff without a summary (exit $code)"
 fi
 
 echo
