@@ -46,7 +46,10 @@ underneath.
    place *(subagents)*. To prove behaviour in the running app, not only in
    tests, `/app-verification` writes the project a `verify-<app>` skill that
    launches it, drives it like a user and captures evidence.
-   - **Hand it off instead:** label the issue and run `/delegate` (the
+   - **Hand it off instead:** first run `/explore-issue #<n>` on a raw
+     issue: it checks the claims, reproduces the report, sorts the issue and
+     leaves one comment for you to read before you label it. Then
+     label the issue and run `/delegate` (the
      `delegating-github-issues` skill) to take it from issue to reviewable PR
      in its own worktree, with `browser-ux-walkthrough` for UI changes
      *(Claude Code)*. It dispatches its subagents as narrow agents
