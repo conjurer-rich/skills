@@ -98,7 +98,7 @@ underneath.
   works in one environment but not another. `observability` when you cannot
   tell what production is doing.
 - **Leaving it running.** Before handing work to an unattended run,
-  `engineering-practice`'s `references/unattended-runs.md` sets the finish
+  `engineering-practice`'s `references/playbooks/unattended-run.md` sets the finish
   condition, the decision log, and how to pause and pick up.
 - **About to add a dependency or build something generic.**
   `evaluate-existing-solutions` checks what already exists first.
@@ -107,7 +107,7 @@ underneath.
 
 | Area | Skills |
 | --- | --- |
-| The rules every task follows | `engineering-practice` (load first; its `references/routing.md` is the model-facing version of this map, and its `references/playbooks.md` gives the order of work for a bug fix, feature, refactor, performance change or investigation) |
+| The rules every task follows | `engineering-practice` (load first; its `references/routing.md` is the model-facing version of this map, and its `references/playbooks/` gives the order of work for a bug fix, feature, refactor, performance change or investigation) |
 | Testing | `tdd`, `testing`, `test-design-reviewer`, `mutation-testing`, `front-end-testing`, `react-testing`, `app-verification` (prove it in the running app) |
 | Code | `typescript-strict`, `python`, `functional`, `refactoring`, `reduce-system-complexity` |
 | Front end | `xstate` (before reaching for `useState`), `react-performance`, `browser-ux-walkthrough` |

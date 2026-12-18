@@ -1,4 +1,4 @@
-# Unattended runs
+# Playbook: unattended run
 
 Work the user will not watch: "keep going while I'm away", an overnight run,
 a loop that picks up the next item. The user reviews it later, so the run

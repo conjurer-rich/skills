@@ -8,9 +8,9 @@ that sits on the shelf, so promote a skill before routing to it.
 
 ## Process and workflow
 
-For the order to run skills in for a bug fix, feature, refactor, performance change or investigation, and where to stop and check, follow the matching playbook in [`playbooks.md`](playbooks.md).
-For work the user will not watch (overnight, "keep going while I'm away", a loop), read [`unattended-runs.md`](unattended-runs.md) first: a finish condition that can pass or fail, permissions given in advance, an escape hatch, a decision log, and how to pause and pick up.
-For a claimed speedup or regression, vet the number with the checklist in [`playbooks.md`](playbooks.md#vet-a-number) before reporting or acting on it.
+For the order to run skills in for a bug fix, feature, refactor, performance change or investigation, and where to stop and check, follow the matching playbook in [`playbooks/README.md`](playbooks/README.md), then read only that playbook's file.
+For work the user will not watch (overnight, "keep going while I'm away", a loop), read [`playbooks/unattended-run.md`](playbooks/unattended-run.md) first: a finish condition that can pass or fail, permissions given in advance, an escape hatch, a decision log, and how to pause and pick up.
+For a claimed speedup or regression, vet the number with the checklist in [`playbooks/performance.md`](playbooks/performance.md#vet-a-number) before reporting or acting on it.
 When a project has no scripted way to launch its app, drive it like a user and capture proof, suggest `/app-verification` (the `app-verification` skill); it writes a project-local `verify-<app>` skill and keeps it current.
 For detailed TDD workflow, load the `tdd` skill.
 For detailed testing patterns and examples, load the `testing` skill.

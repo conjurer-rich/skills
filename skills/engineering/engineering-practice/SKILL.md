@@ -16,7 +16,7 @@ guessing.
 
 **Which order to work in:** for a bug fix, feature, refactor, performance
 change, investigation or unattended run, also read
-[`references/playbooks.md`](references/playbooks.md) before the first edit,
+[`references/playbooks/README.md`](references/playbooks/README.md) before the first edit,
 match the request to one playbook and follow its steps, while still loading
 every skill the routing table names for the code you touch. It also says how to
 read a request: the goal, a done check that can pass or fail, the proof
