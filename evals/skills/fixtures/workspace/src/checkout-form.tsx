@@ -16,10 +16,9 @@ export const CheckoutForm = ({ onSubmit }: CheckoutFormProps) => {
     setIsSubmitting(true);
     try {
       await onSubmit(email);
+      setIsSubmitting(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
