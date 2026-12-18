@@ -8,6 +8,10 @@ that sits on the shelf, so promote a skill before routing to it.
 
 ## Process and workflow
 
+For the order to run skills in for a bug fix, feature, refactor, performance change or investigation, and where to stop and check, follow the matching playbook in [`playbooks/README.md`](playbooks/README.md), then read only that playbook's file.
+For work the user will not watch (overnight, "keep going while I'm away", a loop), read [`playbooks/unattended-run.md`](playbooks/unattended-run.md) first: a finish condition that can pass or fail, permissions given in advance, an escape hatch, a decision log, and how to pause and pick up.
+For a claimed speedup or regression, vet the number with the checklist in [`playbooks/performance.md`](playbooks/performance.md#vet-a-number) before reporting or acting on it.
+When a project has no scripted way to launch its app, drive it like a user and capture proof, suggest `/app-verification` (the `app-verification` skill); it writes a project-local `verify-<app>` skill and keeps it current.
 For detailed TDD workflow, load the `tdd` skill.
 For detailed testing patterns and examples, load the `testing` skill.
 For refactoring methodology, load the `refactoring` skill.
@@ -18,10 +22,10 @@ For CI failure diagnosis, load the `ci-debugging` skill.
 For local or runtime failure diagnosis — an error message, permission denial, crash, or wrong output outside CI — load `debugging` to preserve evidence, localize one causal hypothesis at a time, and fix the earliest shared owning boundary when a fix is requested.
 For a read-only decision on whether finished implementation satisfies an authoritative requirement, load `acceptance-review` and report every criterion plus its evidence and exact verdict.
 For reviewing a branch, pull request or work in progress against the repository's written standards and against its spec, load `review` (two separate axes; the harness's own reviewer covers bugs).
-For a rigorous second opinion on finished work, load `double-check`. It selects an available reviewer dynamically, prefers a different provider when possible, labels a same-provider fresh-context fallback honestly, and bounds unresolved disagreement rather than requiring artificial consensus.
+For a rigorous second opinion on finished work, load `double-check`. It selects an available reviewer dynamically, prefers a different provider when possible, labels a same-provider fresh-context fallback honestly, bounds unresolved disagreement rather than requiring artificial consensus, and keeps a behaviour finding only when rerunning its command still shows the failure.
 When the user is unsure which skill or flow fits, point them at `/ask` (the `ask` skill); it maps every craft skill, including shelved ones.
 To assess how ready a repository is for AI coding agents — before putting a team or a client onto agents, or to measure harness work before and after — load `agent-readiness`; it audits read-only and writes one report.
-At the end of a session, especially one that went sideways, suggest `/retro` (the `retro` skill) to turn what went wrong into changes to the environment.
+At the end of a session, especially one that went sideways, suggest `/retro` (the `retro` skill) to turn what went wrong into changes to the environment. When the user keeps correcting the same mistake across sessions, suggest `/retro history`, which mines commits, reverts and review comments for mistakes made twice and turns each into a check.
 For delegating a labelled GitHub issue end to end, or watching and landing delegated pull requests, use `/delegate` (the `delegating-github-issues` skill).
 For drafting reviews of the pull requests that ask for the user's review, left on GitHub as their own pending review to edit and submit, use `/review-requests`.
 

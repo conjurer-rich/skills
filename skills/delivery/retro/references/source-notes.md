@@ -33,3 +33,19 @@ This skill is an attributed adaptation of Matt Pocock's `retro`.
   `expectations`.
 - `CODING_STANDARDS.md` is generalised to the repository's written
   standards, wherever they live.
+
+## Ideas from pstack (ideas only, no text copied)
+
+- Repository: <https://github.com/cursor/plugins>, folder `pstack/`, pinned
+  revision `6ddd435`. MIT, Copyright (c) 2026 Lauren Tan. No text was
+  copied, so no notice is carried.
+- Taken, rewritten in craft's words, into
+  [`history-mode.md`](history-mode.md): the `correct` skill's idea of mining
+  commits, reverts and review comments for mistake classes seen twice, fixing
+  each at the strongest level (design, types, lint, test, then writing),
+  proving each new check fails on a real past mistake, and keeping a table
+  that pairs each rule with what enforces it.
+- Changed (Richard Allen, 2026-12-18): history mode proposes and waits for
+  the user's pick, as session mode does; pstack's `correct` applies its fixes
+  directly. The rule table is written only where the repository lets agents
+  edit its instruction file.

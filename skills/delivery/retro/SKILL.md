@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Run a retrospective on a coding session and propose changes to the agent's environment, not the code — navigation pointers, automated checks, coding standards, steering files, tooling, information access, and craft skills the session should have used but did not. User-invoked; run it in the session it reviews, before clearing.
+description: Run a retrospective on a coding session and propose changes to the agent's environment, not the code — navigation pointers, automated checks, coding standards, steering files, tooling, information access, and craft skills the session should have used but did not. With `history`, mine the repository's recent commits, reverts and review comments for mistakes agents made twice and turn each into a check. User-invoked; run it in the session it reviews, before clearing.
 disable-model-invocation: true
 ---
 
@@ -9,6 +9,15 @@ disable-model-invocation: true
 You are reviewing a coding session to make the **next** session go better. The
 output is a ranked list of proposed changes to the environment the agent works
 in. Do not change code, and do not apply any proposal until the user picks it.
+
+## Modes
+
+- **Session** (the default): review one session, as in *Steps* below.
+- **History** (`/retro history`, optionally with a mistake to start from):
+  review the repository's recent history instead of one session, for
+  mistakes agents keep repeating. Follow
+  [`references/history-mode.md`](references/history-mode.md). Suggest it when
+  the session shows a correction the user has clearly made before.
 
 ## Steps
 

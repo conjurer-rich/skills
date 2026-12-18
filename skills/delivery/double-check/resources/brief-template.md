@@ -96,6 +96,8 @@ Return your findings as a list. For each:
 - **Evidence tier** — `executed` (you ran a safe check and observed it) | `read` (you traced the code path end-to-end) | `inferred` (pattern-match or judgment). Be honest; an `inferred` blocker is still worth reporting, but say so.
 - **Suggested direction** — how you'd fix it (don't apply changes; advise).
 
+**Prove behaviour findings with a run.** A finding that says the work behaves wrongly (a bug, a regression, a broken claim) carries the exact command you ran, the output it printed, and the output the requirement calls for. Expect the author to rerun that command; a finding whose command no longer fails will be dropped. When no safe command can show it (it needs a write, a live service, or a change that has not happened yet), say so in the finding and give the closest `read` evidence instead. Style, naming and structure findings need no run.
+
 After the findings, report — in this order, every round, even when clean:
 
 **1. Claim dispositions** — one line for the claim being checked and for each area listed under "What to scrutinize hardest": `holds` | `broken (see Fn)` | `could not verify`, each with one line of evidence and its tier.
