@@ -15,9 +15,10 @@ when the task goes beyond the quick references below, and follow it rather than
 guessing.
 
 **Which order to work in:** for a bug fix, feature, refactor, performance
-change, investigation or unattended run, read
+change, investigation or unattended run, also read
 [`references/playbooks.md`](references/playbooks.md) before the first edit,
-match the request to one playbook and follow its steps. It also says how to
+match the request to one playbook and follow its steps, while still loading
+every skill the routing table names for the code you touch. It also says how to
 read a request: the goal, a done check that can pass or fail, the proof
 wanted, what is known and the constraints.
 

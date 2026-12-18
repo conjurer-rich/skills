@@ -5,6 +5,14 @@ to run them in and where to stop and check. Match the request to one
 playbook, copy its steps into the task list, and work them in order. A step
 that does not apply is marked `N/A` with the reason, never skipped silently.
 
+A playbook adds order to [`routing.md`](routing.md); it never replaces it.
+Before the first edit, also load every skill `routing.md` names for the code
+and tests you will touch: `functional` when data is built, merged, reshaped
+or mutated, `testing` when tests are written or restructured,
+`typescript-strict` or `python` for the language, `xstate` for UI flow
+state, and so on. The playbook's steps name only the skills that set the
+order of work.
+
 ## Read the request first
 
 A request that is ready to act on carries up to five things. Find each one
