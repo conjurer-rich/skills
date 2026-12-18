@@ -1,6 +1,6 @@
 ---
 name: react-testing
-description: React component testing patterns including components, hooks, context, and forms. Covers Vitest Browser Mode with vitest-browser-react and @testing-library/react. Use when testing React applications. For general UI testing patterns, see the front-end-testing skill.
+description: React component testing patterns including components, hooks, context, and forms. Covers Vitest Browser Mode with vitest-browser-react and @testing-library/react. Use when testing React applications. For general UI testing patterns, see the front-end-testing skill; for async flow state (a double submit, a race, a stuck spinner), load xstate too.
 ---
 
 # React Testing

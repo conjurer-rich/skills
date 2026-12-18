@@ -1,6 +1,6 @@
 ---
 name: xstate
-description: "Model front-end and workflow logic as XState v5 statecharts and actors. Use when building or reviewing wizards, checkout/auth/upload flows, async orchestration with retries or timeouts, drag or gesture interactions, or any XState code — and on React code that is already a hand-rolled statechart: an isLoading or submitting useState, a then/catch chain setting state in sequence, a double-submit guard, a useEffect ignore flag, or a timer that must be cleared. For general test patterns see testing; for component tests see react-testing."
+description: "Async UI state in React, with or without XState. Use when diagnosing, fixing or advising on a double submit or duplicate order, a race or stale response, a stuck spinner, or retries and timeouts — even when the fix looks like a one-line guard — and for any XState code. Models the flow as an XState v5 statechart: wizards, checkout/auth/upload flows, drag or gesture interactions, and React code that is already a hand-rolled statechart (an isLoading or submitting useState, a then/catch chain setting state in sequence, a useEffect ignore flag, a timer that must be cleared). When the fix needs a test, load react-testing too; for general test patterns see testing."
 ---
 
 # XState
