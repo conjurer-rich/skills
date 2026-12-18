@@ -43,7 +43,9 @@ underneath.
    test design and `refactoring` after each green. `typescript-strict` (or
    `python`) and `functional` apply to every line. `tdd-guardian` checks the
    process and `refactor-scan` judges whether a refactor earns its
-   place *(subagents)*.
+   place *(subagents)*. To prove behaviour in the running app, not only in
+   tests, `/app-verification` writes the project a `verify-<app>` skill that
+   launches it, drives it like a user and captures evidence.
    - **Hand it off instead:** label the issue and run `/delegate` (the
      `delegating-github-issues` skill) to take it from issue to reviewable PR
      in its own worktree, with `browser-ux-walkthrough` for UI changes
@@ -69,7 +71,9 @@ underneath.
 7. **Close the loop.** `retro` looks back over the session and suggests
    changes to the environment: checks, standards, navigation pointers, and
    skills you could have used but didn't *(subagents)*. Run it in the session
-   it reviews.
+   it reviews. When the same correction keeps coming back across sessions,
+   `/retro history` mines commits and review comments for it and turns each
+   repeated mistake into a check.
 
 ## On-ramps
 
@@ -93,6 +97,9 @@ underneath.
   `twelve-factor-audit` agent *(Claude Code)* before the first production deploy or when it
   works in one environment but not another. `observability` when you cannot
   tell what production is doing.
+- **Leaving it running.** Before handing work to an unattended run,
+  `engineering-practice`'s `references/unattended-runs.md` sets the finish
+  condition, the decision log, and how to pause and pick up.
 - **About to add a dependency or build something generic.**
   `evaluate-existing-solutions` checks what already exists first.
 
@@ -100,8 +107,8 @@ underneath.
 
 | Area | Skills |
 | --- | --- |
-| The rules every task follows | `engineering-practice` (load first; its `references/routing.md` is the model-facing version of this map) |
-| Testing | `tdd`, `testing`, `test-design-reviewer`, `mutation-testing`, `front-end-testing`, `react-testing` |
+| The rules every task follows | `engineering-practice` (load first; its `references/routing.md` is the model-facing version of this map, and its `references/playbooks.md` gives the order of work for a bug fix, feature, refactor, performance change or investigation) |
+| Testing | `tdd`, `testing`, `test-design-reviewer`, `mutation-testing`, `front-end-testing`, `react-testing`, `app-verification` (prove it in the running app) |
 | Code | `typescript-strict`, `python`, `functional`, `refactoring`, `reduce-system-complexity` |
 | Front end | `xstate` (before reaching for `useState`), `react-performance`, `browser-ux-walkthrough` |
 | Architecture | `codebase-design`, `structure-codebase`, `improve-codebase-architecture`, `hexagonal-architecture`, `domain-driven-design`, `event-sourcing` |

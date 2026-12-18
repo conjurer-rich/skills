@@ -14,6 +14,13 @@ copy, so this skill is the single source of truth. Repository-specific
 when the task goes beyond the quick references below, and follow it rather than
 guessing.
 
+**Which order to work in:** for a bug fix, feature, refactor, performance
+change, investigation or unattended run, read
+[`references/playbooks.md`](references/playbooks.md) before the first edit,
+match the request to one playbook and follow its steps. It also says how to
+read a request: the goal, a done check that can pass or fail, the proof
+wanted, what is known and the constraints.
+
 ## Core philosophy
 
 **TEST-DRIVEN DEVELOPMENT IS NON-NEGOTIABLE FOR NEW OR CHANGED BEHAVIOR.** Every production behavior change must be written in response to a failing behavior test. Pure behavior-preserving refactoring and mechanism reduction begin from passing preservation evidence and remain behaviorally green. Use mutation evidence where meaningful; for unreachable, configuration, contract, integration, or operational changes, record proportionate alternate evidence and `N/A` instead of fabricating RED or structural mutants.

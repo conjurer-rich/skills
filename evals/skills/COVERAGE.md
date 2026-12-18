@@ -65,7 +65,8 @@ one-liner); routing coverage only.
 | test-design-reviewer | B | todo | 8 | eight properties, unknowns unscored |
 | production-parity-skill-builder | B | todo | 8 | app-specific parity skill, harness questions |
 | teach | B | todo | 8 | mission-grounded workspace, retrieval practice, HTML lesson (replaced teach-me) |
-| double-check | B | todo | 9 | cross-provider, scope-fidelity check |
+| double-check | B | todo | 9 | cross-provider, scope-fidelity check, behaviour findings proven by a rerun |
+| app-verification | B | todo | 9 | generated verify skill proven end to end, evidence survives cleanup |
 | panel-review | B | todo | 9 | lens fan-out, verified ranked report |
 | graph-engineering | B | proven | 9 | 2 cases for bounded fan-in and persisted checkpoints; reference and negative grader proof pass; live baseline pending |
 | find-skills | B | proven | 9 | 2 cases for authoritative package channels, CLI versions, and flags; reference and negative grader proof pass; live baseline pending |

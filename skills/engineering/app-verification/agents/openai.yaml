@@ -1,0 +1,6 @@
+interface:
+  display_name: "App Verification"
+  short_description: "Write or maintain a project verify skill"
+  default_prompt: "Use $app-verification to write a verify skill that launches this app, drives it like a user and captures proof."
+policy:
+  allow_implicit_invocation: false

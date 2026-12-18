@@ -104,9 +104,19 @@ The response ends with exactly one machine-recognizable verdict:
 - `VERDICT: issues-found` when any finding remains;
 - `VERDICT: no-issues` only when the reviewer reports zero findings.
 
+**Behaviour findings need a run.** For finished code, a finding that claims wrong behaviour (a bug, a regression, a broken claim) must carry the command the reviewer ran, its output, and the output the requirement calls for. If no safe, read-only command can show it, the reviewer says why and gives the closest `read` evidence. Style, naming and structure findings need no run. For a plan or design, a probe of the current tree or a quick prototype counts as the run where one is possible.
+
 A verdict without claim dispositions and a coverage statement is incomplete — ask for the missing parts rather than accepting it. Do not accept `no-issues` while the riskiest claims rest on `inferred` evidence alone; weigh every not-checked item against the scrutinize-hardest list before treating the verdict as meaningful.
 
 ### 6. Resolve Every Finding
+
+Before acting on a behaviour finding, rerun its command yourself:
+
+- **Still fails, and the failure breaks the requirement** — the finding stands; act on it below.
+- **Does not fail, or fails in a way the requirement allows** — move it to the **Dropped** list with the rerun output, and hand that output to the reviewer next round as contrary evidence. It closes only if the reviewer cannot produce a failing run.
+- **`blocker` or `major` with only `read` or `inferred` evidence** — try to reproduce it. Reproduced, record it as `executed` and act on it; not reproduced, it goes back to the reviewer with what you tried, under the same rule.
+
+Merge findings that share one root cause into one ledger row.
 
 For each finding, record one host action:
 
@@ -143,13 +153,14 @@ Cap ordinary review at about three or four rounds. If a substantive disagreement
 
 ## Reporting
 
-Report the review mode, reviewer capability, number of rounds, closed findings, deferred items, the scope-fidelity outcome, and exact final verdict. Never call a same-provider fallback independent or cross-provider.
+Report the review mode, reviewer capability, number of rounds, closed findings, deferred items, the **Dropped** list (each finding, why it was dropped, and the rerun output, so the user can overrule it), the scope-fidelity outcome, and exact final verdict. Never call a same-provider fallback independent or cross-provider.
 
 Example:
 
 ```text
 Double-check complete — same-provider fresh-context fallback, 2 rounds.
 F1 major: fixed and accepted.
+Dropped: F2 (rerun of `pnpm test parser` passed; reviewer withdrew with that output).
 Scope fidelity: clean — no unrequested additions or removals; no tests removed or weakened.
 VERDICT: no-issues
 ```
@@ -163,6 +174,7 @@ VERDICT: no-issues
 - Reviewing only the changed code's correctness while ignoring what was silently added to or removed from the requested scope.
 - Accepting a test deletion because the code it covered was also deleted, without checking that removing that behavior was itself in scope.
 - Accepting or dismissing findings based on confidence rather than evidence.
+- Acting on a behaviour finding without rerunning its command, or dropping one without showing the user why.
 - Closing a finding because the host pushed back confidently rather than because evidence defeated it.
 - Accepting `no-issues` without a coverage statement saying what was not checked.
 - Treating the first clean response as convergence after later changes.
